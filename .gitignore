@@ -1,1 +1,21 @@
-""
+# === C# .NET Core ===
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+publish/
+
+# === Angular / Node.js ===
+node_modules/
+dist/
+.angular/
+.npm/
+
+# === Environment & Secrets ===
+.env
+appsettings.Development.json
+
+# === OS Files ===
+.DS_Store
+Thumbs.db

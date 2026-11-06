@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  # 1. Redis Service
+  redis:
+    image: redis:latest
+    container_name: booktrack_redis
+    ports:
+      - "6379:6379"
+    command: redis-server --save 60 1 --loglevel notice
+    volumes:
+      - redis_data:/data
+
+  # 2. Neo4j Service (Community Edition)
+  neo4j:
+    image: neo4j:latest
+    container_name: booktrack_neo4j
+    ports:
+      - "7474:7474" # Neo4j Browser UI
+      - "7687:7687" # Bolt protocol for .NET driver
+    environment:
+      - NEO4J_AUTH=neo4j/SecretPassword123!
+    volumes:
+      - neo4j_data:/data
+
+volumes:
+  redis_data:
+  neo4j_data:
