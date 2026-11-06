@@ -1,0 +1,15 @@
+C:\Projects\BookTracker\Book-Track\BackEnd\bin\Debug\net8.0\BookTracker.exe
+C:\Projects\BookTracker\Book-Track\BackEnd\bin\Debug\net8.0\BookTracker.deps.json
+C:\Projects\BookTracker\Book-Track\BackEnd\bin\Debug\net8.0\BookTracker.runtimeconfig.json
+C:\Projects\BookTracker\Book-Track\BackEnd\bin\Debug\net8.0\BookTracker.dll
+C:\Projects\BookTracker\Book-Track\BackEnd\bin\Debug\net8.0\BookTracker.pdb
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.GeneratedMSBuildEditorConfig.editorconfig
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.AssemblyInfoInputs.cache
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.AssemblyInfo.cs
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.csproj.CoreCompileInputs.cache
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.sourcelink.json
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.dll
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\refint\BookTracker.dll
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.pdb
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\BookTracker.genruntimeconfig.cache
+C:\Projects\BookTracker\Book-Track\BackEnd\obj\Debug\net8.0\ref\BookTracker.dll
