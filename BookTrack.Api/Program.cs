@@ -2,7 +2,7 @@ using Neo4j.Driver;
 using StackExchange.Redis;
 using DotNetEnv;
 
-Env.Load();
+DotNetEnv.Env.TraversePath().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -12,16 +12,17 @@ builder.Services.AddSwaggerGen();
 // 1. Register StackExchange.Redis Multiplexer as Singleton
 builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
 {
-    var configuration = builder.Configuration.GetConnectionString("Redis");
+    var configuration = DotNetEnv.Env.GetString("ConnectionStrings__Redis", "Variable not found");
+
     return ConnectionMultiplexer.Connect(configuration!);
 });
 
 // 2. Register Neo4j Driver as Singleton
 builder.Services.AddSingleton<IDriver>(sp =>
 {
-    var uri = builder.Configuration.GetConnectionString("Neo4j");
-    var user = builder.Configuration["Neo4jSettings:User"];
-    var password = builder.Configuration["Neo4jSettings:Password"];
+    var uri = DotNetEnv.Env.GetString("ConnectionStrings__Neo4j", "Variable not found");
+    var user = DotNetEnv.Env.GetString("Neo4jSettings__User", "Variable not found");
+    var password = DotNetEnv.Env.GetString("Neo4jSettings__Password", "Variable not found");
     return GraphDatabase.Driver(uri, AuthTokens.Basic(user, password));
 });
 
