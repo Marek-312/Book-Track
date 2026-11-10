@@ -1,6 +1,8 @@
 using Neo4j.Driver;
 using StackExchange.Redis;
+using DotNetEnv;
 
+Env.Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
