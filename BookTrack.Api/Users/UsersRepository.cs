@@ -1,11 +1,14 @@
 using StackExchange.Redis;
-
+using Neo4j.Driver;
+using Microsoft.VisualBasic;
 public class Users
 {
-    private readonly IDatabase database;
-    public Users(IConnectionMultiplexer connection)
+    private readonly IDatabase redis;
+    private readonly IDriver Neo;
+    public Users(IConnectionMultiplexer connection, IDriver driver)
     {
-        database = connection.GetDatabase();
+        Neo = driver;
+        redis = connection.GetDatabase();
     }
     public async Task SaveUserAsync(string key, string username, string email, string bio, string avatarUrl, string joinedAt)
     {
@@ -17,11 +20,11 @@ public class Users
             new HashEntry("avatarUrl",avatarUrl),
             new HashEntry("joinedAt",joinedAt)
         };
-        await database.HashSetAsync(bookKey, hashEntries);
+        await redis.HashSetAsync(bookKey, hashEntries);
     }
     public async Task<Dictionary<string, string>> GetBookAsync(string id)
     {
-        HashEntry[] entries = await database.HashGetAllAsync($"user:{id}");
+        HashEntry[] entries = await redis.HashGetAllAsync($"user:{id}");
         return entries.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
     }
 }
