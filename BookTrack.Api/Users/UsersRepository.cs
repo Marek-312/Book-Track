@@ -43,9 +43,9 @@ public class Users
         return newCreatedUser.FirstOrDefault();
 
     }
-    public async Task<Dictionary<int, User>> FindUserAsync(string key)
+    public async Task<User> FindUserAsync(string key)
     {
         RedisValue returnValue;
-        return await redis.HashGetAsync(key, returnValue);
+        await redis.HashGetAsync<User>(key, returnValue);
     }
 }
