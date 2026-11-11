@@ -3,11 +3,13 @@ namespace User;
 
 using StackExchange.Redis;
 using Neo4j.Driver;
-using Microsoft.VisualBasic;
+using Neo4j.Driver.Mapping;
+
 public class Users
 {
     private readonly IDatabase redis;
     private readonly IDriver Neo;
+
     public Users(IConnectionMultiplexer connection, IDriver driver)
     {
         Neo = driver;
@@ -25,13 +27,25 @@ public class Users
         };
         await redis.HashSetAsync(userKey, hashEntries);
     }
-    public async Task SaveUsers(User user)
+    public async Task<User?> SaveUserAsync(User user)
     {
+        string cypher = @"
+            CREATE (u:User {
+                id: $user.Id,
+                username: $user.Username,
+                email: $user.Email,
+                bio: $user.Bio,
+                avatarUrl: $user.AvatarUrl,
+                joinedAt: $user.JoinedAt
+            })
+            RETURN u";
+        var newCreatedUser = await Neo.ExecutableQuery(cypher).WithParameters(new { user }).ExecuteAsync().AsObjectsAsync<User?>();
+        return newCreatedUser.FirstOrDefault();
 
     }
-    public async Task<Dictionary<string, string>> GetBookAsync(string id)
+    public async Task<Dictionary<int, User>> FindUserAsync(string key)
     {
-        HashEntry[] entries = await redis.HashGetAllAsync($"user:{id}");
-        return entries.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
+        RedisValue returnValue;
+        return await redis.HashGetAsync(key, returnValue);
     }
 }
