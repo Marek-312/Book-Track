@@ -43,7 +43,16 @@ public class Users
         return newCreatedUser.FirstOrDefault();
 
     }
-    public async Task<User> FindUserHashAsync(string key)
+    public async Task<User?> FindUserAsync(string key)
+    {
+        string cypher = @"
+            MATCH (u:User {id: $id})
+            RETURN u";
+        var result = Neo.ExecutableQuery(cypher).WithParameters(new { key }).ExecuteAsync();
+        var objects = await result.AsObjectsAsync<User?>();
+        return objects.FirstOrDefault();
+    }
+    public async Task<User?> FindUserHashAsync(string key)
     {
 
         HashEntry[] returnValues = await redis.HashGetAllAsync($"user:{key}");
