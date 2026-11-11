@@ -43,9 +43,24 @@ public class Users
         return newCreatedUser.FirstOrDefault();
 
     }
-    public async Task<User> FindUserAsync(string key)
+    public async Task<User> FindUserHashAsync(string key)
     {
-        RedisValue returnValue;
-        await redis.HashGetAsync(key, returnValue);
+
+        HashEntry[] returnValues = await redis.HashGetAllAsync($"user:{key}");
+        if (returnValues.Length == 0)
+        {
+            return null;
+        }
+
+        var x = returnValues.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
+        return new User
+        {
+            key = x.GetValueOrDefault("key", key),
+            username = x.GetValueOrDefault("username", key),
+            email = x.GetValueOrDefault("email", key),
+            bio = x.GetValueOrDefault("bio", key),
+            avatarUrl = x.GetValueOrDefault("avatarUrl", key),
+        };
+
     }
 }
