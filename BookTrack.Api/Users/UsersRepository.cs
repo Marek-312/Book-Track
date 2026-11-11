@@ -1,3 +1,6 @@
+namespace User;
+
+
 using StackExchange.Redis;
 using Neo4j.Driver;
 using Microsoft.VisualBasic;
@@ -10,7 +13,7 @@ public class Users
         Neo = driver;
         redis = connection.GetDatabase();
     }
-    public async Task SaveUserAsync(string key, string username, string email, string bio, string avatarUrl, string joinedAt)
+    public async Task SaveUserHashAsync(string key, string username, string email, string bio, string avatarUrl, string joinedAt)
     {
         string bookKey = $"user:{key}";
         HashEntry[] hashEntries = new HashEntry[]{
@@ -21,6 +24,10 @@ public class Users
             new HashEntry("joinedAt",joinedAt)
         };
         await redis.HashSetAsync(bookKey, hashEntries);
+    }
+    public async Task SaveUsers(string key, string username, string email, string bio, string avatarUrl, string joinedAt)
+    {
+
     }
     public async Task<Dictionary<string, string>> GetBookAsync(string id)
     {
