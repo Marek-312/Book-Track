@@ -56,10 +56,10 @@ public class Users
         return new User
         {
             key = x.GetValueOrDefault("key", key),
-            username = x.GetValueOrDefault("username", key),
-            email = x.GetValueOrDefault("email", key),
-            bio = x.GetValueOrDefault("bio", key),
-            avatarUrl = x.GetValueOrDefault("avatarUrl", key),
+            username = x.GetValueOrDefault("username", string.Empty),
+            email = x.GetValueOrDefault("email", string.Empty),
+            bio = x.GetValueOrDefault("bio", string.Empty),
+            avatarUrl = x.GetValueOrDefault("avatarUrl", string.Empty),
         };
 
     }
