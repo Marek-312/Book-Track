@@ -5,6 +5,7 @@ namespace User;
 [Document]
 public class User
 {
+    [RedisIdField]
     [Indexed]
     public required string key { get; set; }
     [Indexed(Aggregatable = true)]
