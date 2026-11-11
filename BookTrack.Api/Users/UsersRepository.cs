@@ -60,6 +60,7 @@ public class Users
             email = x.GetValueOrDefault("email", string.Empty),
             bio = x.GetValueOrDefault("bio", string.Empty),
             avatarUrl = x.GetValueOrDefault("avatarUrl", string.Empty),
+            joinedAt = x.GetValueOrDefault("joinedAt", string.Empty)
         };
 
     }
