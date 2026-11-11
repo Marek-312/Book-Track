@@ -46,6 +46,6 @@ public class Users
     public async Task<User> FindUserAsync(string key)
     {
         RedisValue returnValue;
-        await redis.HashGetAsync<User>(key, returnValue);
+        await redis.HashGetAsync(key, returnValue);
     }
 }
