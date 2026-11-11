@@ -13,19 +13,19 @@ public class Users
         Neo = driver;
         redis = connection.GetDatabase();
     }
-    public async Task SaveUserHashAsync(string key, string username, string email, string bio, string avatarUrl, string joinedAt)
+    public async Task SaveUserHashAsync(User user)
     {
-        string bookKey = $"user:{key}";
+        string userKey = $"user:{user.key}";
         HashEntry[] hashEntries = new HashEntry[]{
-            new HashEntry("username",username),
-            new HashEntry("email", email),
-            new HashEntry("bio",bio),
-            new HashEntry("avatarUrl",avatarUrl),
-            new HashEntry("joinedAt",joinedAt)
+            new HashEntry("username",user.username),
+            new HashEntry("email", user.email),
+            new HashEntry("bio",user.bio),
+            new HashEntry("avatarUrl",user.avatarUrl),
+            new HashEntry("joinedAt",user.joinedAt)
         };
-        await redis.HashSetAsync(bookKey, hashEntries);
+        await redis.HashSetAsync(userKey, hashEntries);
     }
-    public async Task SaveUsers(string key, string username, string email, string bio, string avatarUrl, string joinedAt)
+    public async Task SaveUsers(User user)
     {
 
     }
