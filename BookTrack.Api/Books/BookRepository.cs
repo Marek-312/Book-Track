@@ -9,7 +9,7 @@ public class BookRepository
     {
         dataBase = redis.GetDatabase();
     }
-    public async Task SaveBookAsync(string id, string title, string Author, double rating, int isbn, int publishedYear, string coverUrl)
+    public async Task<Book?> SaveBookAsync(string id, string title, string Author, double rating, int isbn, int publishedYear, string coverUrl)
     {
 
         string bookKey = $"book:{id}";
@@ -24,6 +24,7 @@ public class BookRepository
 
         await dataBase.SortedSetAddAsync("books:top_rated", id, rating);
     }
+    public async Task<
     public async Task<Dictionary<string, string>> GetBookAsync(string id)
     {
         HashEntry[] entries = await dataBase.HashGetAllAsync($"book:{id}");
