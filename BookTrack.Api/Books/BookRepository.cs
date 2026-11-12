@@ -1,14 +1,17 @@
 namespace Books;
 
 using StackExchange.Redis;
-
+using Neo4j.Driver;
 public class BookRepository
 {
     private readonly IDatabase dataBase;
-    BookRepository(IConnectionMultiplexer redis)
+    private readonly IDriver neoDriver;
+    BookRepository(IConnectionMultiplexer redis, IDriver driver)
     {
         dataBase = redis.GetDatabase();
+        neoDriver = driver;
     }
+    //redis save
     public async Task SaveBookAsync(Book book)
     {
 
@@ -25,11 +28,20 @@ public class BookRepository
         await dataBase.SortedSetAddAsync("books:top_rated", book.id, book.rating);
 
     }
-
+    //neo4j save
+    public async Task SaveBookAsyncTitle(string id, string title)
+    {
+        string cypher = @"CREATE(b:book{
+            key:$book.id,
+            title:$book.title,
+        })";
+        await neoDriver.ExecutableQuery(cypher).WithParameters(new { id, title }).ExecuteAsync();
+    }
     public async Task<Dictionary<string, string>> GetBookAsync(string id)
     {
         HashEntry[] entries = await dataBase.HashGetAllAsync($"book:{id}");
         return entries.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
     }
+
 
 }

@@ -2,7 +2,7 @@ namespace Books;
 
 public record Book
 {
-    public required int id;
+    public required string id;
     public required string title;
     public string? author;
     public string? isbn;
