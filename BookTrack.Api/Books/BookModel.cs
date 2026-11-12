@@ -8,6 +8,6 @@ public record Book
     public string? isbn;
     public int? publishedYear;
     public string? coverUrl;
-
+    public required double rating;
 
 }
