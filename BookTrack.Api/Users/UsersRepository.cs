@@ -5,12 +5,12 @@ using StackExchange.Redis;
 using Neo4j.Driver;
 using Neo4j.Driver.Mapping;
 
-public class Users
+public class UserRepository
 {
     private readonly IDatabase redis;
     private readonly IDriver Neo;
 
-    public Users(IConnectionMultiplexer connection, IDriver driver)
+    public UserRepository(IConnectionMultiplexer connection, IDriver driver)
     {
         Neo = driver;
         redis = connection.GetDatabase();
