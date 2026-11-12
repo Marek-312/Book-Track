@@ -33,10 +33,6 @@ public class Users
             CREATE (u:User {
                 id: $user.Id,
                 username: $user.Username,
-                email: $user.Email,
-                bio: $user.Bio,
-                avatarUrl: $user.AvatarUrl,
-                joinedAt: $user.JoinedAt
             })
             RETURN u";
         var newCreatedUser = await Neo.ExecutableQuery(cypher).WithParameters(new { user }).ExecuteAsync().AsObjectsAsync<User?>();
