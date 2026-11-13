@@ -55,6 +55,7 @@ public class AuthService
             };
             await this.repository.SaveUserHashAsync(newUser);
             await this.repository.SaveUserAsync(newUser);
+            return Result<User>.Succes(newUser);
         }
         catch (Exception)
         {
