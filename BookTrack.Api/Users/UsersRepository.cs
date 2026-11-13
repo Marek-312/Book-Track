@@ -15,6 +15,7 @@ public class UserRepository
         Neo = driver;
         redis = connection.GetDatabase();
     }
+
     public async Task SaveEmail(string email, string id)
     {
         string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
@@ -85,5 +86,10 @@ public class UserRepository
             joinedAt = x.GetValueOrDefault("joinedAt", string.Empty)
         };
 
+    }
+    public async Task SaveUsernameAsync(string name, string key)
+    {
+        string indexKey = $"idx:username:{name}";
+        await redis.StringSetAsync(indexKey, key);
     }
 }
