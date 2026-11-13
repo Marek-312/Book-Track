@@ -36,29 +36,36 @@ public class AuthService
         {
             return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
         }
-        //od ove tacke pa nadalje nema sanse  da user ne postoji i da mu je ispravna sifra
+        //od ove tacke pa nadalje nema sanse  da user ne postoji i da mu je ispravna sifra\
+        //first we generate uuid for user id
+        Guid id = Guid.NewGuid();
+        string userId = id.ToString();
+        var newUser = new User
+        {
+            key = userId,
+            email = dto.email,
+            username = dto.email,
 
+        };
         try
         {
-            //first we generate uuid for user id
-            Guid id = Guid.NewGuid();
-            string userId = id.ToString();
+
             //theeeen we add user email to the email exist/get functions
             await this.repository.SaveEmail(dto.email, userId);
             await this.repository.SaveUsernameAsync(dto.username, userId);
-            var newUser = new User
-            {
-                key = userId,
-                email = dto.email,
-                username = dto.email,
 
-            };
             await this.repository.SaveUserHashAsync(newUser);
             await this.repository.SaveUserAsync(newUser);
             return Result<User>.Succes(newUser);
         }
         catch (Exception)
         {
+
+            await this.repository.DeleteEmailASync(userId);
+            await this.repository.DeleteUsernameAsync(dto.username);
+            await this.repository.DelteUserHashAsync(userId);
+            await this.repository.DeleteUserAsync(userId);
+
 
         }
     }
