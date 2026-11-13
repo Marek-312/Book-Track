@@ -92,4 +92,9 @@ public class UserRepository
         string indexKey = $"idx:username:{name}";
         await redis.StringSetAsync(indexKey, key);
     }
+    public async Task<string?> GetUsernameASync(string name)
+    {
+        string indexKey = $"idx:username:{name}";
+        return await redis.StringGetAsync(indexKey);
+    }
 }
