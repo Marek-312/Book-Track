@@ -4,6 +4,7 @@ namespace User;
 using StackExchange.Redis;
 using Neo4j.Driver;
 using Neo4j.Driver.Mapping;
+using System.ComponentModel.DataAnnotations;
 
 public class UserRepository
 {
@@ -32,6 +33,11 @@ public class UserRepository
     {
         string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
         return await redis.KeyExistsAsync(indexKey);
+    }
+    public async Task<string?> DeleteEmailASync(string email)
+    {
+        string indexKey = $"";
+        return await redis.StringGetDeleteAsync(email);
     }
     public async Task SaveUserHashAsync(User user)
     {
