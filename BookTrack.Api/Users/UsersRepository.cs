@@ -15,6 +15,23 @@ public class UserRepository
         Neo = driver;
         redis = connection.GetDatabase();
     }
+    public async Task SaveEmail(string email, string id)
+    {
+        string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
+
+        // Čuvamo mapiranje: email -> userId
+        await redis.StringSetAsync(indexKey, id);
+    }
+    public async Task<string?> GetUserIdByEmail(string email)
+    {
+        string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
+        return await redis.StringGetAsync(indexKey);
+    }
+    public async Task<bool> EmailExistsAsync(string email)
+    {
+        string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
+        return await redis.KeyExistsAsync(indexKey);
+    }
     public async Task SaveUserHashAsync(User user)
     {
         string userKey = $"user:{user.key}";
