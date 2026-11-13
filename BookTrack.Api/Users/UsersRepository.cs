@@ -53,7 +53,7 @@ public class UserRepository
                 username: $user.Username,
             })
             RETURN u";
-        var newCreatedUser = await Neo.ExecutableQuery(cypher).WithParameters(new { user }).ExecuteAsync().AsObjectsAsync<User?>();
+        var newCreatedUser = await Neo.ExecutableQuery(cypher).WithParameters(new { user.key, user.username }).ExecuteAsync().AsObjectsAsync<User?>();
         return newCreatedUser.FirstOrDefault();
 
     }
@@ -96,5 +96,6 @@ public class UserRepository
     {
         string indexKey = $"idx:username:{name}";
         return await redis.StringGetAsync(indexKey);
+
     }
 }
