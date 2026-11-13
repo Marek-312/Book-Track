@@ -30,8 +30,11 @@ public class AuthService
         {
             return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
         }
-        //proveri da li user name postoji
-
-
+        //proveri da li user name postoji za ovo n
+        string existingUsername = await this.repository.GetUsernameASync(dto.username);
+        if (existingUsername != null)
+        {
+            return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
+        }
     }
 }
