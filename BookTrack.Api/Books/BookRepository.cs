@@ -2,6 +2,9 @@ namespace Books;
 
 using StackExchange.Redis;
 using Neo4j.Driver;
+using Microsoft.AspNetCore.Mvc;
+using Neo4j.Driver.Mapping;
+
 public class BookRepository
 {
     private readonly IDatabase dataBase;
@@ -37,11 +40,18 @@ public class BookRepository
         })";
         await neoDriver.ExecutableQuery(cypher).WithParameters(new { id, title }).ExecuteAsync();
     }
-    public async Task<Dictionary<string, string>> GetBookAsync(string id)
+    public async Task<Dictionary<string, string>?> GetBookAsync(string id)
     {
         HashEntry[] entries = await dataBase.HashGetAllAsync($"book:{id}");
         return entries.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
     }
-
+    public async Task<Dictionary<string, string>?> GetBookAsyncTItle(string id)
+    {
+        string cypher = @" MATCH (u:Book {id: $id})
+            RETURN u";
+        var res = neoDriver.ExecutableQuery(cypher).WithParameters(new { id }).ExecuteAsync();
+        var result = await res.AsObjectsAsync<Dictionary<string, string>>();
+        return result.FirstOrDefault();
+    }
 
 }
