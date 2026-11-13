@@ -31,10 +31,34 @@ public class AuthService
             return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
         }
         //proveri da li user name postoji za ovo n
-        string existingUsername = await this.repository.GetUsernameASync(dto.username);
+        var existingUsername = await this.repository.GetUsernameASync(dto.username);
         if (existingUsername != null)
         {
             return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
+        }
+        //od ove tacke pa nadalje nema sanse  da user ne postoji i da mu je ispravna sifra
+
+        try
+        {
+            //first we generate uuid for user id
+            Guid id = Guid.NewGuid();
+            string userId = id.ToString();
+            //theeeen we add user email to the email exist/get functions
+            await this.repository.SaveEmail(dto.email, userId);
+            await this.repository.SaveUsernameAsync(dto.username, userId);
+            var newUser = new User
+            {
+                key = userId,
+                email = dto.email,
+                username = dto.email,
+
+            };
+            await this.repository.SaveUserHashAsync(newUser);
+            await this.repository.SaveUserAsync(newUser);
+        }
+        catch (Exception)
+        {
+
         }
     }
 }
