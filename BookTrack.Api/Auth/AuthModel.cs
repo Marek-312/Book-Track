@@ -10,6 +10,6 @@ public class UserRegisterDto
     [Required]
     [EmailAddress(ErrorMessage = "Invalid email addres")]
     public required string email { get; set; }
-
-    public string? joinedAt { get; set; }
+    [Required]
+    public required string password { get; set; }
 }
