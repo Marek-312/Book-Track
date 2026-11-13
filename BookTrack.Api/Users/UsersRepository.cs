@@ -51,6 +51,11 @@ public class UserRepository
         };
         await redis.HashSetAsync(userKey, hashEntries);
     }
+    public async Task DelteUserHashAsync(string key)
+    {
+        RedisKey key1 = new RedisKey(key);
+        await redis.KeyDeleteAsync(key);
+    }
     public async Task<User?> SaveUserAsync(User user)
     {
         string cypher = @"
@@ -103,5 +108,17 @@ public class UserRepository
         string indexKey = $"idx:username:{name}";
         return await redis.StringGetAsync(indexKey);
 
+    }
+    public async Task DeleteUsernameAsync(string username)
+    {
+
+        await redis.KeyDeleteAsync(username);
+    }
+
+    public async Task DeleteUserAsync(string id)
+    {
+        string cypher = @"MATCH (n:User {id:$id})
+        DELETE n";
+        await Neo.ExecutableQuery(cypher).WithParameters(new { id }).ExecuteAsync();
     }
 }
