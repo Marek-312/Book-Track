@@ -7,7 +7,7 @@ public class User
 {
     [RedisIdField]
     [Indexed]
-    public required string key { get; set; }
+    public required string id { get; set; }
     [Indexed(Aggregatable = true)]
     public string? username { get; set; }
 
