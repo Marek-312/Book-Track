@@ -5,7 +5,9 @@ using User;
 using System;
 using Microsoft.AspNetCore.Mvc;
 using Response;
-using Microsoft.VisualBasic;
+using System;
+using System.Text;
+using System.Security.Cryptography;
 
 public class AuthService
 {
@@ -14,58 +16,39 @@ public class AuthService
     {
         repository = repo;
     }
+    //helper funkcija koju sam nasao online
+    private string ComputeHash(string input, HashAlgorithm algorithm)
+    {
+       Byte[] inputBytes = Encoding.UTF8.GetBytes(input);
+
+       Byte[] hashedBytes = algorithm.ComputeHash(inputBytes);
+
+       return BitConverter.ToString(hashedBytes);
+    }
     public async Task<Result<User>> RegisterUserAsync(UserRegisterDto dto)
     {
-        //checking whether the user exists
-        var existingUser = await this.repository.EmailExistsAsync(dto.email);
-        if (existingUser)
-        {
-            return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
+        try{
+        bool result=await repository.CheckEmailAndUsername(dto.username,dto.email);
+        if(!result){
+            return Result<User>.Failiure(new Error("409","There is already a user with such email or username",ErrorType.Conflict));
         }
-        //sada ga proveravamo  u neo4j
-        var existingUserId = await this.repository.GetUserIdByEmail(dto.email);
-
-        var existingUserNeo = await this.repository.FindUserAsync(existingUserId!);
-        if (existingUserNeo != null)
-        {
-            return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
-        }
-        //proveri da li user name postoji za ovo n
-        var existingUsername = await this.repository.GetUsernameASync(dto.username);
-        if (existingUsername != null)
-        {
-            return Result<User>.Failiure(new Error("409", "There is already a user with the same email", ErrorType.Conflict));
-        }
-        //od ove tacke pa nadalje nema sanse  da user ne postoji i da mu je ispravna sifra\
-        //first we generate uuid for user id
-        Guid id = Guid.NewGuid();
-        string userId = id.ToString();
-        var newUser = new User
-        {
-            key = userId,
-            email = dto.email,
-            username = dto.email,
-
+        //generating a id
+        Guid g = Guid.NewGuid();
+        //hashing a password
+        string passwordHash=ComputeHash(dto.password,new SHA256CryptoServiceProvider());
+        var user =new User{
+            id=Convert.ToString(g),
+            username=dto.username,
+            email=dto.email,
+            password=passwordHash,
+            joinedAt=DateTime.UtcNow.ToString(),
         };
-        try
-        {
-
-            //theeeen we add user email to the email exist/get functions
-            await this.repository.SaveEmail(dto.email, userId);
-            await this.repository.SaveUsernameAsync(dto.username, userId);
-
-            await this.repository.SaveUserHashAsync(newUser);
-            await this.repository.SaveUserAsync(newUser);
-            return Result<User>.Succes(newUser);
+        await repository.CreateUserAsync(user);
+        return Result<User>.Succes(user);
         }
-        catch (Exception)
-        {
+        catch(Exception e){
 
-            await this.repository.DeleteEmailASync(userId);
-            await this.repository.DeleteUsernameAsync(dto.username);
-            await this.repository.DelteUserHashAsync(userId);
-            await this.repository.DeleteUserAsync(userId);
-
+            return Result<User>.Failiure(new Error("500","Internal server error",ErrorType.Conflict));
 
         }
     }
