@@ -5,7 +5,8 @@ using StackExchange.Redis;
 using Neo4j.Driver;
 using Neo4j.Driver.Mapping;
 using System.ComponentModel.DataAnnotations;
-
+//model is made in a way that we store in both databases but only check whether user exists in one(redis) because it
+// is faster and it is redundandt to check others
 public class UserRepository
 {
     private readonly IDatabase redis;
@@ -16,109 +17,84 @@ public class UserRepository
         Neo = driver;
         redis = connection.GetDatabase();
     }
+    //this is where we create user
+    public async Task<bool> CreateUserAsync(User user){
 
-    public async Task SaveEmail(string email, string id)
-    {
-        string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
 
-        // Čuvamo mapiranje: email -> userId
-        await redis.StringSetAsync(indexKey, id);
-    }
-    public async Task<string?> GetUserIdByEmail(string email)
-    {
-        string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
-        return await redis.StringGetAsync(indexKey);
-    }
-    public async Task<bool> EmailExistsAsync(string email)
-    {
-        string indexKey = $"idx:email:{email.Trim().ToLowerInvariant()}";
-        return await redis.KeyExistsAsync(indexKey);
-    }
-    public async Task<string?> DeleteEmailASync(string email)
-    {
-        string indexKey = $"";
-        return await redis.StringGetDeleteAsync(email);
-    }
-    public async Task SaveUserHashAsync(User user)
-    {
-        string userKey = $"user:{user.key}";
-        HashEntry[] hashEntries = new HashEntry[]{
-            new HashEntry("username",user.username),
-            new HashEntry("email", user.email),
-            new HashEntry("bio",user.bio),
-            new HashEntry("avatarUrl",user.avatarUrl),
-            new HashEntry("joinedAt",user.joinedAt)
-        };
-        await redis.HashSetAsync(userKey, hashEntries);
-    }
-    public async Task DelteUserHashAsync(string key)
-    {
-        RedisKey key1 = new RedisKey(key);
-        await redis.KeyDeleteAsync(key);
-    }
-    public async Task<User?> SaveUserAsync(User user)
-    {
-        string cypher = @"
-            CREATE (u:User {
-                id: $user.Id,
-                username: $user.Username,
+            //redis side
+            var hash=new HashEntry[]{
+                new HashEntry("username",user.username.Trim().ToLowerInvariant()),
+                new HashEntry("email",user.email.Trim().ToLowerInvariant()),
+                new HashEntry("bio",user.bio?? ""),
+                new HashEntry("avatarUrl",user.avatarUrl?? ""),
+                new HashEntry("joinedAt",user.joinedAt?? ""),
+
+            };
+            //2 key value pairs for findig keys and checking wheteher user exists or not
+            // Here we create redis transaction with 2 conditions
+            var redisTx=redis.CreateTransaction();
+            redisTx.AddCondition(Condition.KeyNotExists(user.email.Trim().ToLowerInvariant()));
+            redisTx.AddCondition(Condition.KeyNotExists(user.username.Trim().ToLowerInvariant()));
+            //saving do database
+            redisTx.StringSetAsync(user.username.Trim().ToLowerInvariant(),user.id);
+            redisTx.StringSetAsync(user.email.Trim().ToLowerInvariant(),user.id);
+            redisTx.HashSetAsync($"user:{user.id}",hash);
+            //neo4j side where we only store user key and its username
+            await redisTx.ExecuteAsync();
+        try{
+
+            //neo side
+            string cypherQuery="""
+            Create(u:User{
+            id:$id,
+            username:$username
             })
-            RETURN u";
-        var newCreatedUser = await Neo.ExecutableQuery(cypher).WithParameters(new { user.key, user.username }).ExecuteAsync().AsObjectsAsync<User?>();
-        return newCreatedUser.FirstOrDefault();
-
+            """;
+            var parameters=new {
+                id=user.id,
+                username=user.username.Trim().ToLowerInvariant()
+            };
+            await Neo.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+            return true;
+        }
+        catch {
+            await redis.KeyDeleteAsync(new RedisKey[] { user.email, user.username, user.id });
+            throw;
+        }
     }
-    public async Task<User?> FindUserAsync(string key)
-    {
-        string cypher = @"
-            MATCH (u:User {id: $id})
-            RETURN u";
-        var result = Neo.ExecutableQuery(cypher).WithParameters(new { key }).ExecuteAsync();
-        var objects = await result.AsObjectsAsync<User?>();
-        return objects.FirstOrDefault();
-    }
-    public async Task<User?> FindUserHashAsync(string key)
-    {
-
-        HashEntry[] returnValues = await redis.HashGetAllAsync($"user:{key}");
-        if (returnValues.Length == 0)
-        {
+    //this is where we check if user exists by a name or a surname
+    // it could  be used in checking duplicates
+    // if it does exist we return his id
+    //
+    public async Task<string?> GetKeyUsernameAsync(string username){
+        var result= await redis.StringGetAsync(username.Trim().ToLowerInvariant());
+        if(result.IsNull){
             return null;
         }
-
-        var x = returnValues.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
-        return new User
-        {
-            key = x.GetValueOrDefault("key", key),
-            username = x.GetValueOrDefault("username", string.Empty),
-            email = x.GetValueOrDefault("email", string.Empty),
-            bio = x.GetValueOrDefault("bio", string.Empty),
-            avatarUrl = x.GetValueOrDefault("avatarUrl", string.Empty),
-            joinedAt = x.GetValueOrDefault("joinedAt", string.Empty)
-        };
-
-    }
-    public async Task SaveUsernameAsync(string name, string key)
-    {
-        string indexKey = $"idx:username:{name}";
-        await redis.StringSetAsync(indexKey, key);
-    }
-    public async Task<string?> GetUsernameASync(string name)
-    {
-        string indexKey = $"idx:username:{name}";
-        return await redis.StringGetAsync(indexKey);
-
-    }
-    public async Task DeleteUsernameAsync(string username)
-    {
-
-        await redis.KeyDeleteAsync(username);
+        else{
+            return result;
+        }
     }
 
-    public async Task DeleteUserAsync(string id)
-    {
-        string cypher = @"MATCH (n:User {id:$id})
-        DELETE n";
-        await Neo.ExecutableQuery(cypher).WithParameters(new { id }).ExecuteAsync();
+    public async Task<string?>GetKeyEmailAsync(string email){
+        var result= await redis.StringGetAsync(email.Trim().ToLowerInvariant()  );
+        if(result.IsNull){
+            return null;
+        }
+        else{
+            return result;
+        }
     }
+    public async Task<bool>CheckEmailAndUsername(string email,string username){
+        var res1=await GetKeyEmailAsync(email);
+        if(res1==null){
+            return false;
+        }
+        var res2=await GetKeyUsernameAsync(username);
+        if(res2==null){
+            return false;
+        }
+        return true;
+    }
+
 }
