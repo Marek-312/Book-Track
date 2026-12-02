@@ -1,6 +1,11 @@
+using System.Text;
+using DotNetEnv;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Neo4j.Driver;
 using StackExchange.Redis;
-using DotNetEnv;
+using Auth;
+using User;
 
 Env.Load();
 var builder = WebApplication.CreateBuilder(args);
@@ -9,15 +14,14 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 1. Register StackExchange.Redis Multiplexer as Singleton
+// 1. Redis
 builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
 {
     var configuration = Env.GetString("ConnectionStrings__Redis", "Variable not found");
-
     return ConnectionMultiplexer.Connect(configuration!);
 });
 
-// 2. Register Neo4j Driver as Singleton
+// 2. Neo4j
 builder.Services.AddSingleton<IDriver>(sp =>
 {
     var uri = Env.GetString("ConnectionStrings__Neo4j", "Variable not found");
@@ -25,6 +29,32 @@ builder.Services.AddSingleton<IDriver>(sp =>
     var password = Env.GetString("Neo4jSettings__Password", "Variable not found");
     return GraphDatabase.Driver(uri, AuthTokens.Basic(user, password));
 });
+
+// 3. Your app services (needed so AuthService can be injected into controllers)
+builder.Services.AddSingleton<UserRepository>();
+builder.Services.AddScoped<AuthService>();
+
+// 4. JWT validation
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key is missing from configuration");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -35,6 +65,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();   // must come before UseAuthorization
 app.UseAuthorization();
 app.MapControllers();
 
