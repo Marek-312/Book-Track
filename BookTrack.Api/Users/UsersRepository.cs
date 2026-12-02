@@ -26,8 +26,9 @@ public class UserRepository
                 new HashEntry("username",user.username.Trim().ToLowerInvariant()),
                 new HashEntry("email",user.email.Trim().ToLowerInvariant()),
                 new HashEntry("bio",user.bio?? ""),
+                new HashEntry("password",user.password),
                 new HashEntry("avatarUrl",user.avatarUrl?? ""),
-                new HashEntry("joinedAt",user.joinedAt?? ""),
+                new HashEntry("joinedAt",user.joinedAt?? "")
 
             };
             //2 key value pairs for findig keys and checking wheteher user exists or not
