@@ -5,10 +5,7 @@ using User;
 using System;
 using Microsoft.AspNetCore.Mvc;
 using Response;
-using System;
-using System.Text;
-using System.Security.Cryptography;
-
+using BCrypt.Net;
 public class AuthService
 {
     private readonly UserRepository repository;
@@ -17,14 +14,7 @@ public class AuthService
         repository = repo;
     }
     //helper funkcija koju sam nasao online
-    private string ComputeHash(string input, HashAlgorithm algorithm)
-    {
-       Byte[] inputBytes = Encoding.UTF8.GetBytes(input);
 
-       Byte[] hashedBytes = algorithm.ComputeHash(inputBytes);
-
-       return BitConverter.ToString(hashedBytes);
-    }
     public async Task<Result<User>> RegisterUserAsync(UserRegisterDto dto)
     {
         try{
@@ -35,12 +25,13 @@ public class AuthService
         //generating a id
         Guid g = Guid.NewGuid();
         //hashing a password
-        string passwordHash=ComputeHash(dto.password,new SHA256CryptoServiceProvider());
+        //
+        // //creating a user
         var user =new User{
             id=Convert.ToString(g),
             username=dto.username,
             email=dto.email,
-            password=passwordHash,
+            password=BCrypt.HashPassword(dto.password),
             joinedAt=DateTime.UtcNow.ToString(),
         };
         await repository.CreateUserAsync(user);
