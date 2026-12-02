@@ -97,5 +97,58 @@ public class UserRepository
         }
         return true;
     }
+    private  async Task<string?>GetPasswordHashEmail(string email){
 
+        var res=await redis.StringGetAsync(email.Trim().ToLowerInvariant());
+        if(!res.HasValue){
+            return null;
+        }
+        var resUser=await redis.HashGetAsync($"user:{res.ToString()}","password");
+        //if resUser returns a null there is an internal server UserRepository
+        // zato sto onda redis string i hash nisu konzistentni sto nam pravi velike probleme
+        if(!resUser.HasValue){
+            throw new Exception("Internal error");
+
+        }
+
+
+        return resUser.ToString();
+
+    }
+    private  async Task<string?>GetPasswordHashUserName(string username){
+
+        var res=await redis.StringGetAsync(username.Trim().ToLowerInvariant());
+        if(!res.HasValue){
+            return null;
+        }
+        var resUser=await redis.HashGetAsync($"user:{res.ToString()}","password");
+        //if resUser returns a null there is an internal server UserRepository
+        // zato sto onda redis string i hash nisu konzistentni sto nam pravi velike probleme
+        if(!resUser.HasValue){
+            throw new Exception("Internal error");
+        }
+
+
+        return resUser.ToString();
+
+    }
+    public async Task<bool>CheckPasswordUser(string userNameOrEmail,string passwordHash){
+        string lower=userNameOrEmail.Trim().ToLowerInvariant();
+        var res1=await GetPasswordHashUserName(lower);
+        if(res1==null){
+            return false;
+        }
+        else{
+            return true;
+        }
+
+        var res2=await GetPasswordHashEmail(lower);
+        if(res2==null){
+            return false;
+        }
+        else{
+            return true;
+        }
+
+    }
 }
