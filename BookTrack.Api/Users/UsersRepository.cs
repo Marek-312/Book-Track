@@ -97,6 +97,9 @@ public class UserRepository
         }
         return true;
     }
+    public async Task<bool>CheckEmailAndUsername(string emailOrUsername){
+        return await this.CheckEmailAndUsername(emailOrUsername,emailOrUsername);
+    }
     private  async Task<string?>GetPasswordHashEmail(string email){
 
         var res=await redis.StringGetAsync(email.Trim().ToLowerInvariant());
@@ -132,22 +135,22 @@ public class UserRepository
         return resUser.ToString();
 
     }
-    public async Task<bool>CheckPasswordUser(string userNameOrEmail,string passwordHash){
+    public async Task<string?>CheckPasswordUser(string userNameOrEmail,string passwordHash){
         string lower=userNameOrEmail.Trim().ToLowerInvariant();
         var res1=await GetPasswordHashUserName(lower);
         if(res1==null){
-            return false;
+            return null;
         }
         else{
-            return true;
+            return res1.ToString();
         }
 
         var res2=await GetPasswordHashEmail(lower);
         if(res2==null){
-            return false;
+            return null;
         }
         else{
-            return true;
+            return res2.ToString();
         }
 
     }
