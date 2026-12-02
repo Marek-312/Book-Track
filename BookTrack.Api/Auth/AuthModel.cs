@@ -13,3 +13,11 @@ public class UserRegisterDto
     [Required]
     public required string password { get; set; }
 }
+public class UserLoginDTO
+{
+    [Required]
+    public required string usernameOrEmail { get; set; }
+
+    [Required]
+    public required string password { get; set; }
+}
