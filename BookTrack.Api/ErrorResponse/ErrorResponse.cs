@@ -1,6 +1,6 @@
 namespace Response;
 
-public enum ErrorType { Validation, Conflict, NotFound };
+public enum ErrorType { Validation, Conflict, NotFound,Unauthorized };
 
 public record Error(string Code, string Message, ErrorType type);
 
