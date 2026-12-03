@@ -32,6 +32,8 @@ builder.Services.AddSingleton<IDriver>(sp =>
 
 // 3. Your app services (needed so AuthService can be injected into controllers)
 builder.Services.AddSingleton<UserRepository>();
+builder.Services.AddScoped<PasswordService>(); // <-- Make sure this is registered too
+builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
 
 // 4. JWT validation
