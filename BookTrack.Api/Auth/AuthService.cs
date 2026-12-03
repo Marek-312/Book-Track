@@ -17,46 +17,40 @@ public class AuthService
 {
     private readonly UserRepository repository;
     private readonly IConfiguration config;
-
-    public AuthService(UserRepository repo)
+    private readonly PasswordService passwordService;
+    private readonly JwtService jwtService;
+    public AuthService(UserRepository repo,PasswordService passwordHash,JwtService service)
     {
         repository = repo;
         this.config = config;
+        passwordService=passwordHash;
+        jwtService=service;
+
     }
+
+
     //helper funkcija koju sam nasao online
-    private string GenerateJwt(string userId)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var token = new JwtSecurityToken(
-            issuer: config["Jwt:Issuer"],
-            audience: config["Jwt:Audience"],
-            claims: new[] { new Claim(JwtRegisteredClaimNames.Sub, userId) },
-            expires: DateTime.UtcNow.AddMinutes(30),
-            signingCredentials: creds);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
-    }
     public async Task<Result<User>> RegisterUserAsync(UserRegisterDto dto)
     {
         try{
-        bool result=await repository.CheckEmailAndUsername(dto.username,dto.email);
+        bool result=await repository.CheckEmailAndUsername(dto.email,dto.username);
         if(!result){
             return Result<User>.Failiure(new Error("409","There is already a user with such email or username",ErrorType.Conflict));
         }
         //generating a id
         Guid g = Guid.NewGuid();
-        //hashing a password
-        //
+        string hashedPassword=passwordService.HashPassword(dto.password);
+
         // //creating a user
         var user =new User{
             id=Convert.ToString(g),
             username=dto.username,
             email=dto.email,
-            password=BCrypt.HashPassword(dto.password),
+            password=hashedPassword,
             joinedAt=DateTime.UtcNow.ToString(),
         };
+
         await repository.CreateUserAsync(user);
         return Result<User>.Succes(user);
         }
@@ -67,18 +61,22 @@ public class AuthService
         }
     }
     public async Task<Result<string>>LoginUserAsync(UserLoginDTO dto){
-        var UserExists=await repository.CheckEmailAndUsername(dto.usernameOrEmail);
-        if(!UserExists){
-            return Result<string>.Failiure(new Error("401","Bad username or password",ErrorType.Validation));
+        //first we get user id
+        var userId=await  repository.GetUserIdByIdentifierAsync(dto.usernameOrEmail);
+        //if there is no such user we throw error
+        if(userId==null){
+            return Result<string>.Failiure(new Error("401","Wrong username or Password",ErrorType.Unauthorized));
         }
-        //from this point on we know that the username or email is correct
-        var passwordHash=BCrypt.HashPassword(dto.password);
-        var correctLogin=await repository.CheckPasswordUser(dto.usernameOrEmail,passwordHash);
-        if(correctLogin==null){
-            return Result<string>.Failiure(new Error("401","Bad username or password",ErrorType.Validation));
+        //now we check his password but first we must retrive it from the database
+        var userPassword=await repository.GetUserPasswordHash(dto.usernameOrEmail);
+        if(userPassword==null){
+            return Result<string>.Failiure(new Error("500","Internal server errror",ErrorType.Conflict));
         }
-
-        return Result<string>.Succes(GenerateJwt(correctLogin));
-
+        //from this point we have a passsword
+        // now we should check it with our password AuthService
+        if(!this.passwordService.VerifyPassword(userPassword,dto.password)){
+            return Result<string>.Failiure(new Error("401","Wrong username or Password",ErrorType.Unauthorized));
+        }
+        return Result<string>.Succes(jwtService.GenerateToken(dto.usernameOrEmail,userPassword,"User"));
     }
 }
