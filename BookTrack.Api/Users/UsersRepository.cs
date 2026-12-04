@@ -69,9 +69,11 @@ public class UserRepository
     //
     public async Task<string?> GetKeyUsernameKeyAsync(string username){
         var result= await redis.StringGetAsync(username.Trim().ToLowerInvariant());
+
         if(result.IsNull){
             return null;
         }
+
         else{
             return result;
         }
@@ -79,9 +81,11 @@ public class UserRepository
 
     public async Task<string?>GetKeyEmailKeyAsync(string email){
         var result= await redis.StringGetAsync(email.Trim().ToLowerInvariant()  );
+
         if(result.IsNull){
             return null;
         }
+
         else{
             return result;
         }
@@ -89,27 +93,42 @@ public class UserRepository
     public async Task<bool>CheckEmailAndUsername(string email,string username){
         var res1=await GetKeyEmailKeyAsync(email);
         bool result=true;
+
         if(res1==null){
             return  false;
         }
+
         var res2=await GetKeyUsernameKeyAsync(username);
         if(res2==null){
             return false;
         }
+
         return result ;
     }
     public async Task<bool>CheckEmailAndUsername(string emailOrUsername){
+
         return await this.CheckEmailAndUsername(emailOrUsername,emailOrUsername);
+
     }
+
     public async Task<string?> GetUserPasswordHash(string identifier){
+
         var res1=await redis.HashGetAsync($"user:{identifier}","password");
+
         return res1;
+
     }
+
     public async Task<string?> GetUserIdByIdentifierAsync(string identifier)
     {
+
         return identifier.Contains('@')
             ? await GetKeyEmailKeyAsync(identifier)
             : await GetKeyUsernameKeyAsync(identifier);
+
     }
 
+    public async Task<User?>GetUserHash(string userId){
+        return await service.HashGetAsync($"user:{userId}");
+    }
 }

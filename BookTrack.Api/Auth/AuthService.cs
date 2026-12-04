@@ -88,4 +88,15 @@ public class AuthService
 
     }
 
+    public async Task<Result<User?>>GetUserIdByIdAsync(string id){
+        var result =await repository.GetUserHash(id);
+
+        if(result==null){
+            return Result<string>.Failiure(new Error("404","NoSuchUser",ErrorType.NotFound));
+        }
+
+        return Result<User>.Succes(result);
+
+    }
+
 }
