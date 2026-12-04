@@ -7,7 +7,7 @@ using StackExchange.Redis;
 using Auth;
 using User;
 
-Env.Load();
+Env.TraversePath().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -35,7 +35,6 @@ builder.Services.AddSingleton<UserRepository>();
 builder.Services.AddScoped<PasswordService>(); // <-- Make sure this is registered too
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
-
 // 4. JWT validation
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is missing from configuration");
