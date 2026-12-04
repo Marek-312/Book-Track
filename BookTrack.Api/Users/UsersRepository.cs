@@ -90,7 +90,7 @@ public class UserRepository
         var res1=await GetKeyEmailKeyAsync(email);
         bool result=true;
         if(res1==null){
-            result = false;
+            return  false;
         }
         var res2=await GetKeyUsernameKeyAsync(username);
         if(res2==null){
