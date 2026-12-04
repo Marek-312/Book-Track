@@ -29,4 +29,23 @@ public class AuthController:ControllerBase{
         });
     }
 
+
+    [HttpPost("login")]
+    public async Task<IActionResult>Login([FromBody]UserLoginDTO dto){
+        var result=await _service.LoginUserAsync(dto);
+        if(result.IsSucces==false){
+            return result.Error.type switch{
+                ErrorType.Conflict => Conflict(result.Error.Message),
+                ErrorType.Validation => BadRequest(result.Error.Message),
+                ErrorType.NotFound=> NotFound(result.Error.Message),
+                ErrorType.Unauthorized=>Unauthorized(result.Error.Message),
+                _ => StatusCode(500, result.Error.Message)
+            };
+        }
+        return StatusCode(201, new
+        {
+            jwtToken=result
+        });
+    }
+
 }
