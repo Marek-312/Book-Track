@@ -1,0 +1,32 @@
+namespace Auth;
+using  Response;
+using Microsoft.AspNetCore.Mvc;
+
+[ApiController]
+[Route("[controller]")]
+[Tags("Authentication")]
+public class AuthController:ControllerBase{
+    private readonly AuthService _service;
+
+    public AuthController(AuthService service){
+        _service=service;
+    }
+    [HttpPost("register")]
+    public async Task<IActionResult>Register([FromBody]UserRegisterDto dto){
+        var result=await _service.RegisterUserAsync(dto);
+        if(result.IsSucces==false){
+            return result.Error.type switch{
+                ErrorType.Conflict => Conflict(result.Error.Message),
+                ErrorType.Validation => BadRequest(result.Error.Message),
+                _ => StatusCode(500, result.Error.type)
+            };
+        }
+        return StatusCode(201, new
+        {
+              id = result.Value.id,
+              username = result.Value.username,
+              email = result.Value.email
+        });
+    }
+
+}
