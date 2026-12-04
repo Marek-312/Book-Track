@@ -35,7 +35,7 @@ public class AuthService
     {
         try{
         bool result=await repository.CheckEmailAndUsername(dto.email,dto.username);
-        if(!result){
+        if(result){
             return Result<User>.Failiure(new Error("409","There is already a user with such email or username",ErrorType.Conflict));
         }
         //generating a id
@@ -62,21 +62,30 @@ public class AuthService
     }
     public async Task<Result<string>>LoginUserAsync(UserLoginDTO dto){
         //first we get user id
+
         var userId=await  repository.GetUserIdByIdentifierAsync(dto.usernameOrEmail);
         //if there is no such user we throw error
+
         if(userId==null){
             return Result<string>.Failiure(new Error("401","Wrong username or Password",ErrorType.Unauthorized));
         }
         //now we check his password but first we must retrive it from the database
-        var userPassword=await repository.GetUserPasswordHash(dto.usernameOrEmail);
+
+        var userPassword=await repository.GetUserPasswordHash(userId);
+
         if(userPassword==null){
-            return Result<string>.Failiure(new Error("500","Internal server errror",ErrorType.Conflict));
+            return Result<string>.Failiure(new Error("409","Wrong username or Password",ErrorType.Conflict));
         }
         //from this point we have a passsword
         // now we should check it with our password AuthService
         if(!this.passwordService.VerifyPassword(userPassword,dto.password)){
+
             return Result<string>.Failiure(new Error("401","Wrong username or Password",ErrorType.Unauthorized));
+
         }
+
         return Result<string>.Succes(jwtService.GenerateToken(dto.usernameOrEmail,userPassword,"User"));
+
     }
+
 }
