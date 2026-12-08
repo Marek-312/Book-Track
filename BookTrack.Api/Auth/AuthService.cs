@@ -84,7 +84,7 @@ public class AuthService
 
         }
 
-        return Result<string>.Succes(jwtService.GenerateToken(dto.usernameOrEmail,userPassword,"User"));
+        return Result<string>.Succes(jwtService.GenerateToken(userId,dto.usernameOrEmail,"User"));
 
     }
 
