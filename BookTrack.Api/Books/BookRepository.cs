@@ -11,11 +11,11 @@ public class BookRepository
     private readonly IDriver neoDriver;
     BookRepository(IConnectionMultiplexer redis, IDriver driver)
     {
-        dataBase = redis.GetDatabase();
+        redisDriver = redis.GetDatabase();
         neoDriver = driver;
     }
     //redis save
-    public async Task SaveBookAsync(Book book)
+    public async Task<bool> SaveBookAsync(Book book)
     {
 
         string bookKey = $"book:{book.id}";
@@ -26,32 +26,35 @@ public class BookRepository
             new HashEntry("publishedYear",book.publishedYear.ToString()),
             new HashEntry("coverUrl",book.coverUrl)
         };
-        await dataBase.HashSetAsync(bookKey, hashEntries);
 
-        await dataBase.SortedSetAddAsync("books:top_rated", book.id, book.rating);
+
+        var redisTx=redisDriver.CreateTransaction();
+        redisTx.HashSetAsync(bookKey, hashEntries);
+        redisTx.SortedSetAddAsync("books:top_rated", book.id, book.rating);
+        await redisTx.ExecuteAsync();
+        try{
+        string cypherQuery="""
+        Create(u:Book{
+        id:$id,
+        title:$title,
+        author:$author
+        })
+        """;
+        var parameters=new {
+            id=book.id,
+            title=book.title,
+            autho=book.author
+        };
+        await Neo.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+        return true;
+        catch(Exception){
+            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id});
+            await redisDriver.SortedSetRemove("books:top_rated", book.id);
+            throw;
+        }
 
     }
+
     //neo4j save
-    public async Task SaveBookAsyncTitle(string id, string title)
-    {
-        string cypher = @"CREATE(b:book{
-            key:$book.id,
-            title:$book.title,
-        })";
-        await neoDriver.ExecutableQuery(cypher).WithParameters(new { id, title }).ExecuteAsync();
-    }
-    public async Task<Dictionary<string, string>?> GetBookAsync(string id)
-    {
-        HashEntry[] entries = await dataBase.HashGetAllAsync($"book:{id}");
-        return entries.ToDictionary(e => e.Name.ToString(), e => e.Value.ToString());
-    }
-    public async Task<Dictionary<string, string>?> GetBookAsyncTItle(string id)
-    {
-        string cypher = @" MATCH (u:Book {id: $id})
-            RETURN u";
-        var res = neoDriver.ExecutableQuery(cypher).WithParameters(new { id }).ExecuteAsync();
-        var result = await res.AsObjectsAsync<Dictionary<string, string>>();
-        return result.FirstOrDefault();
-    }
 
 }
