@@ -132,12 +132,12 @@ public class UserRepository
         RedisValue []fields={"username","email","bio","avatarUrl","joinedAt"};
         RedisValue []returnValues= await redis.HashGetAsync($"user:{userId}",fields);
 
-        if(returnValues.Any()){
+        if(returnValues.All(v => v.IsNull)){
             return null;
         }
 
         var user=new User{
-            id=String.Empty,
+            id=userId,//for testing
             username=(string?)returnValues[0]??String.Empty,
             password=String.Empty,
             email=(string?)returnValues[1]??String.Empty,
