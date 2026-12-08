@@ -1,5 +1,6 @@
 using System.Text;
 using DotNetEnv;
+using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Neo4j.Driver;
@@ -12,7 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+//builder.Services.AddSwaggerGen();
 
 // 1. Redis
 builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
@@ -56,6 +57,34 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options=>{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+       {
+           Name = "Authorization",
+           Type = SecuritySchemeType.Http,
+           Scheme = "bearer",
+           BearerFormat = "JWT",
+           In = ParameterLocation.Header,
+           Description = "Paste only the token. Swagger adds the 'Bearer ' prefix."
+       });
+
+       options.AddSecurityRequirement(new OpenApiSecurityRequirement
+       {
+           {
+               new OpenApiSecurityScheme
+               {
+                   Reference = new OpenApiReference
+                   {
+                       Type = ReferenceType.SecurityScheme,
+                       Id = "Bearer"
+                   }
+               },
+               Array.Empty<string>()
+           }
+       });
+});
 
 var app = builder.Build();
 
