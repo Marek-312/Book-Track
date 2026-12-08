@@ -1,7 +1,9 @@
 namespace Auth;
 using  Response;
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 [ApiController]
 [Route("[controller]")]
 [Tags("Authentication")]
@@ -46,6 +48,30 @@ public class AuthController:ControllerBase{
         {
             jwtToken=result
         });
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult>GetMyPersonalData(){
+        var userId=User.FindFirstValue(ClaimTypes.NameIdentifier)??User.FindFirstValue("sub");
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized("Nemate pristup");
+
+        Console.WriteLine($"userId iz tokena = '{userId}'");
+
+        var user =await _service.GetUserByIdAsync(userId.ToString());
+        if(user.IsSucces==false){
+            return user.Error.type switch{
+                ErrorType.Conflict => Conflict(user.Error.Message),
+                ErrorType.Validation => BadRequest(user.Error.Message),
+                ErrorType.NotFound=> NotFound(user.Error.Message),
+                ErrorType.Unauthorized=>Unauthorized(user.Error.Message),
+                _ => StatusCode(500, user.Error.Message)
+            };
+        }
+        return Ok(user);
+
     }
 
 }
