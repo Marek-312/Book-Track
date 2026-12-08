@@ -129,6 +129,22 @@ public class UserRepository
     }
 
     public async Task<User?>GetUserHash(string userId){
-        return await service.HashGetAsync($"user:{userId}");
+        RedisValue []fields={"username","email","bio","avatarUrl","joinedAt"};
+        RedisValue []returnValues= await redis.HashGetAsync($"user:{userId}",fields);
+
+        if(returnValues.Any()){
+            return null;
+        }
+
+        var user=new User{
+            id=String.Empty,
+            username=(string?)returnValues[0]??String.Empty,
+            password=String.Empty,
+            email=(string?)returnValues[1]??String.Empty,
+            bio=(string?)returnValues[2]??String.Empty,
+            avatarUrl=(string?)returnValues[3]??String.Empty,
+            joinedAt=(string?)returnValues[4]??String.Empty
+        };
+        return user;
     }
 }
