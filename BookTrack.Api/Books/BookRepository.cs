@@ -96,7 +96,7 @@ public class BookRepository
         }
         return returnValue;
     }
-    //neo4j save
+    //Here we log we have read a book
     //start reading a book
     public async Task StartReadingABook(string userId,string bookId){
         string cypherQuery="""
@@ -133,10 +133,11 @@ public class BookRepository
 
     }
     // finished reading a book
-    public async Task HasReadABook(string userId,string bookId){
+    public async Task HasReadABook(string userId,string bookId,string rateText,double newRating){
+        //add that the book has been read
         string cypherQuery="""
         MATCH(a:User {id:$userId})
-        MATCH(b:Book {id:$BookId})
+        MATCH(b:Book {id:$bookId})
         OPTIONAL MATCH (a)-[old:STARTED_READING|HAS_READ]->(b)
                 DELETE old
         merge (a)-[r:HAS_READ]->(b)
@@ -147,6 +148,21 @@ public class BookRepository
         };
 
         await  neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+        //add rating in numbers
+        await AddRating(bookId,newRating);
+        //add rating in text
+        string cypherQuery2="""
+        MATCH (a:User {id: $userId})
+        MATCH (b:Book {id: $bookId})
+        MERGE (a)-[:POSTED]->(r:Rating)-[:FOR_BOOK]->(b)
+        SET r.rateText = $rating
+        """;
+        var parameters2=new{
+            userId=userId,
+            bookId=bookId
+        };
+        await  neoDriver.ExecutableQuery(cypherQuery2).WithParameters(parameters2).ExecuteAsync();
+
 
     }
 }
