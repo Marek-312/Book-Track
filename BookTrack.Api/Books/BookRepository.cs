@@ -71,6 +71,39 @@ public class BookRepository
         var result =redisDriver.StringGetAsync($"author:{author}");
         return result.ToString();
     }
+    public async Task<Book?>FindBookById(string bookId){
+        RedisValue[] bookFields =
+        [
+            "title",
+            "author",
+            "isbn",
+            "publishedYear",
+            "coverUrl",
+            "rating",
+            "amountOfRatings",
+            "ratingSum"
+        ];
+        var result =await redisDriver.HashGetAsync($"book:{bookId}",bookFields);
+        if(result==null){
+            return null;
+        }
+        long.TryParse(result[6].ToString(), out long amountOfRatings);
+
+        var foundBook = new Book
+        {
+            id = bookId,
+            title = result[0].ToString(),
+            author = result[1].ToString(),
+            isbn = result[2].ToString(),
+            publishedYear = Convert.ToInt32(result[3].ToString()),
+            coverUrl = result[4].ToString(),
+            rating = Convert.ToDouble(result[5].ToString()),
+            amountOfRatings = amountOfRatings,
+            ratingSum = Convert.ToDouble(result[7].ToString()),
+        };
+
+        return foundBook;
+    }
 
     public async Task<bool> AddRating(string bookId,double newRating){
         //long one=1;
