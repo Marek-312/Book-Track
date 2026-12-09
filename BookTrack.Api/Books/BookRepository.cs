@@ -97,5 +97,56 @@ public class BookRepository
         return returnValue;
     }
     //neo4j save
+    //start reading a book
+    public async Task StartReadingABook(string userId,string bookId){
+        string cypherQuery="""
+        MATCH(a:User {id:$userId})
+        MATCH(b:Book {id:$BookId})
+        OPTIONAL MATCH (a)-[old:WANTS_TO_READ|HAS_READ]->(b)
+                DELETE old
 
+        merge (a)-[r:STARTED_READING ]->(b)
+        """;
+        var parameters=new{
+            userId=userId,
+            bookId=bookId
+        };
+
+        await  neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+
+    }
+    // want to read a book
+    public async Task WantsToRead(string userId,string bookId){
+        string cypherQuery="""
+        MATCH(a:User {id:$userId})
+        MATCH(b:Book {id:$BookId})
+        OPTIONAL MATCH (a)-[old:STARTED_READING|HAS_READ]->(b)
+                DELETE old
+        merge (a)-[r:WANTS_TO_READ ]->(b)
+        """;
+        var parameters=new{
+            userId=userId,
+            bookId=bookId
+        };
+
+        await  neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+
+    }
+    // finished reading a book
+    public async Task HasReadABook(string userId,string bookId){
+        string cypherQuery="""
+        MATCH(a:User {id:$userId})
+        MATCH(b:Book {id:$BookId})
+        OPTIONAL MATCH (a)-[old:STARTED_READING|HAS_READ]->(b)
+                DELETE old
+        merge (a)-[r:HAS_READ]->(b)
+        """;
+        var parameters=new{
+            userId=userId,
+            bookId=bookId
+        };
+
+        await  neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+
+    }
 }
