@@ -133,36 +133,38 @@ public class BookRepository
 
     }
     // finished reading a book
-    public async Task HasReadABook(string userId,string bookId,string rateText,double newRating){
-        //add that the book has been read
-        string cypherQuery="""
-        MATCH(a:User {id:$userId})
-        MATCH(b:Book {id:$bookId})
-        OPTIONAL MATCH (a)-[old:STARTED_READING|HAS_READ]->(b)
-                DELETE old
-        merge (a)-[r:HAS_READ]->(b)
-        """;
-        var parameters=new{
-            userId=userId,
-            bookId=bookId
-        };
-
-        await  neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
-        //add rating in numbers
+    public async Task HasReadABook(string userId,string bookId,double newRating,string rateText=null){
         await AddRating(bookId,newRating);
-        //add rating in text
-        string cypherQuery2="""
-        MATCH (a:User {id: $userId})
-        MATCH (b:Book {id: $bookId})
-        MERGE (a)-[:POSTED]->(r:Rating)-[:FOR_BOOK]->(b)
-        SET r.rateText = $rating
-        """;
-        var parameters2=new{
-            userId=userId,
-            bookId=bookId
-        };
-        await  neoDriver.ExecutableQuery(cypherQuery2).WithParameters(parameters2).ExecuteAsync();
+        string cypherQuery = """
+             MATCH (a:User {id: $userId})
+             MATCH (b:Book {id: $bookId})
 
+             // 1. Always update the reading status to HAS_READ
+             OPTIONAL MATCH (a)-[old:WANTS_TO_READ|STARTED_READING]->(b)
+             DELETE old
+             MERGE (a)-[:HAS_READ]->(b)
+
+             // 2. Only create/update the Rating node if $rating is provided and not empty
+             FOREACH (_ IN CASE WHEN $rating IS NOT NULL AND trim($rating) <> '' THEN [1] ELSE [] END |
+                 MERGE (r:Rating {id: $userId + '_' + $bookId})
+                 MERGE (a)-[:POSTED]->(r)
+                 MERGE (r)-[:FOR_BOOK]->(b)
+                 SET r.rateText = $rating
+                 SET r.rateValue=$newRating
+             )
+             """;
+
+         var parameters = new
+         {
+             userId,
+             bookId,
+             rating = rateText,
+             newRating
+         };
+
+         await neoDriver.ExecutableQuery(cypherQuery)
+             .WithParameters(parameters)
+             .ExecuteAsync();
 
     }
 }
