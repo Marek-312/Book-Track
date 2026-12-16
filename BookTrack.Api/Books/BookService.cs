@@ -39,5 +39,12 @@ public class BookService
         return books;
 
     }
+    public async Task<Book[]>FindBooksByTitle(string title){
+
+        var bookIds= await repository.FindBooksIdByAuthorAsync(title);
+        var books = await Task.WhenAll(bookIds.Select(x => repository.FindBookById(x)));
+        return books;
+
+    }
 
 }
