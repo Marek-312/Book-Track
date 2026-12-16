@@ -25,6 +25,7 @@ public class BookRepository
                 new HashEntry("isbn",book.isbn),
                 new HashEntry("publishedYear",book.publishedYear.ToString()),
                 new HashEntry("coverUrl",book.coverUrl),
+                new HashEntry("edition",book.editon),
                 new HashEntry("rating",book.rating.ToString()),
                 new HashEntry("amountOfRatings",book.amountOfRatings.ToString()),
                 new HashEntry("ratingSum",book.ratingSum.ToString())
@@ -85,6 +86,7 @@ public class BookRepository
             "isbn",
             "publishedYear",
             "coverUrl",
+            "edition",
             "rating",
             "amountOfRatings",
             "ratingSum"
@@ -103,7 +105,8 @@ public class BookRepository
             isbn = result[2].ToString(),
             publishedYear = Convert.ToInt32(result[3].ToString()),
             coverUrl = result[4].ToString(),
-            rating = Convert.ToDouble(result[5].ToString()),
+            edition=result[5].ToString(),
+            rating = Convert.ToDouble(result[6].ToString()),
             amountOfRatings = amountOfRatings,
             ratingSum = Convert.ToDouble(result[7].ToString()),
         };
