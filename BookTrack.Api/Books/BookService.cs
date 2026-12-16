@@ -31,7 +31,13 @@ public class BookService
         bool savedBook=await repository.SaveBookAsync(bookWhole);
         return savedBook;
     }
-    private async Task<bool> UpdateBookAsync(string userId, BookCreateDTO book){
+
+    public async Task<Book[]>FindBooksByAuhtor(string author){
+
+        var bookIds= await repository.FindBooksIdByAuthorAsync(author);
+        var books = await Task.WhenAll(bookIds.Select(x => repository.FindBookById(x)));
+        return books;
 
     }
+
 }
