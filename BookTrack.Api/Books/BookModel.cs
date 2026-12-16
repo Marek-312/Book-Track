@@ -8,9 +8,9 @@ public record Book
     public string? isbn;
     public int? publishedYear;
     public string? coverUrl;
-    public required double rating=0.0;
-    public required long amountOfRatings=0;
-    public required double ratingSum=0.0;
+    public  double? rating=0.0;
+    public  long? amountOfRatings=0;
+    public  double? ratingSum=0.0;
 
 }
 public record BookCreateDTO{
