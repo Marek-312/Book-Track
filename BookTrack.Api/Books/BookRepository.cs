@@ -25,7 +25,8 @@ public class BookRepository
                 new HashEntry("isbn",book.isbn),
                 new HashEntry("publishedYear",book.publishedYear.ToString()),
                 new HashEntry("coverUrl",book.coverUrl),
-                new HashEntry("edition",book.editon),
+                new HashEntry("edition",book.edition),
+                new HashEntry("editionNum",book.editionNum.ToString()),
                 new HashEntry("rating",book.rating.ToString()),
                 new HashEntry("amountOfRatings",book.amountOfRatings.ToString()),
                 new HashEntry("ratingSum",book.ratingSum.ToString())
@@ -87,6 +88,7 @@ public class BookRepository
             "publishedYear",
             "coverUrl",
             "edition",
+            "editionNum",
             "rating",
             "amountOfRatings",
             "ratingSum"
@@ -95,8 +97,8 @@ public class BookRepository
         if(result==null){
             return null;
         }
-        long.TryParse(result[6].ToString(), out long amountOfRatings);
-
+        long.TryParse(result[8].ToString(), out long amountOfRatings);
+        int.TryParse(result[6].ToString(),out int numEdition);
         var foundBook = new Book
         {
             id = bookId,
@@ -106,9 +108,10 @@ public class BookRepository
             publishedYear = Convert.ToInt32(result[3].ToString()),
             coverUrl = result[4].ToString(),
             edition=result[5].ToString(),
-            rating = Convert.ToDouble(result[6].ToString()),
+            editionNum=numEdition,
+            rating = Convert.ToDouble(result[7].ToString()),
             amountOfRatings = amountOfRatings,
-            ratingSum = Convert.ToDouble(result[7].ToString()),
+            ratingSum = Convert.ToDouble(result[9].ToString()),
         };
 
         return foundBook;
