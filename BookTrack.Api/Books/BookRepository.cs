@@ -101,6 +101,16 @@ public class BookRepository
         return stringResult;
     }
 
+    public async Task<string[]?>CheckWhetherBookExistsByNameAndAuthor(string title,string author){
+
+        var presek=await redisDriver.SetCombineAsync(SetOperation.Intersect,new RedisKey[]{$"title:{title}",$"author:{author}"},CommandFlags.None);
+
+        string [] stringResult=presek.Select(x=>x.ToString()).ToArray();
+
+        return stringResult;
+    }
+
+
 
 
     public async Task<Book?> FindBookById(string bookId)
