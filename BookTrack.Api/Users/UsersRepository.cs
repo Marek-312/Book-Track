@@ -20,6 +20,7 @@ public class UserRepository
     //this is where we create user
     public async Task<bool> CreateUserAsync(User user){
 
+        try{
 
             //redis side
             var hash=new HashEntry[]{
@@ -42,7 +43,6 @@ public class UserRepository
             redisTx.HashSetAsync($"user:{user.id}",hash);
             //neo4j side where we only store user key and its username
             await redisTx.ExecuteAsync();
-        try{
 
             //neo side
             string cypherQuery="""
@@ -58,9 +58,16 @@ public class UserRepository
             await Neo.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
             return true;
         }
-        catch {
+
+        catch(RedisException){
             await redis.KeyDeleteAsync(new RedisKey[] { user.email, user.username, user.id });
-            throw;
+            return false;
+        }
+        catch (TransientException ex)
+        {
+            await redis.KeyDeleteAsync(new RedisKey[] { user.email, user.username, user.id });
+
+            return false;
         }
     }
     //this is where we check if user exists by a name or a surname
