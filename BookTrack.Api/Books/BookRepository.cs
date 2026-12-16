@@ -95,12 +95,10 @@ public class BookRepository
     //ovde vadimo presek skupova ako je skup prazan onda takva knjiga ne postoji
     // razlog jer knjiga moze da ima vise izdanja i isti naziv i autora ali razlicito izdanje takodje ako je isti isbn to jje ista knjiga
     // npr bibliija ima istog autora i isti naslov ali razlicita izdanja
-    public async Task<bool>CheckWhetherBookExists(BookCreateDTO book){
+    public async Task<string[]?>CheckWhetherBookExists(BookCreateDTO book){
         var presek=await redisDriver.SetCombineAsync(SetOperation.Intersect,new RedisKey[]{$"title:{book.title}",$"author:{book.author}",$"edition:{book.edition}"},CommandFlags.None);
-        if(!presek.Any()){
-            return false;
-        }
-        return true;
+        string [] stringResult=presek.Select(x=>x.ToString()).ToArray();
+        return stringResult;
     }
 
 
