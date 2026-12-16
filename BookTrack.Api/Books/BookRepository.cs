@@ -17,7 +17,8 @@ public class BookRepository
     //redis save
     public async Task<bool> SaveBookAsync(Book book)
     {
-        try{
+        try
+        {
             string bookKey = $"book:{book.id}";
             HashEntry[] hashEntries = new HashEntry[]{
                 new HashEntry("title", book.title),
@@ -33,53 +34,76 @@ public class BookRepository
             };
 
 
-            var redisTx=redisDriver.CreateTransaction();
+            var redisTx = redisDriver.CreateTransaction();
             redisTx.HashSetAsync(bookKey, hashEntries);
-            redisTx.StringSetAsync($"title:{book.title}",book.id);
-            redisTx.StringSetAsync($"author:{book.author}",book.id);
+            redisTx.SetAddAsync($"title:{book.title}", book.id);//skup kljuceva cije knjige imaju takav atribut
+            redisTx.SetAddAsync($"author:{book.author}", book.id);
+            redisTx.SetAddAsync($"edition:{book.edition}", book.id);
             redisTx.SortedSetAddAsync("books:top_rated", book.id, 0);
 
             await redisTx.ExecuteAsync();
 
-            string cypherQuery="""
+            string cypherQuery = """
             Create(u:Book{
             id:$id,
             title:$title,
             author:$author
             })
             """;
-            var parameters=new {
-                id=book.id,
-                title=book.title,
-                autho=book.author
+            var parameters = new
+            {
+                id = book.id,
+                title = book.title,
+                autho = book.author
             };
             await neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
             return true;
         }
-        catch(RedisException){
-            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id,$"title:{book.title}"});
+        catch (RedisException)
+        {
+            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id });
+            await redisDriver.SortedSetRemoveAsync($"title:{book.title}",book.id);
+            await redisDriver.SortedSetRemoveAsync($"author:{book.author}",book.id);
+            await redisDriver.SortedSetRemoveAsync($"edition:{book.edition}",book.id);
             await redisDriver.SortedSetRemoveAsync("books:top_rated", book.id);
 
             return false;
         }
         catch (TransientException ex)
         {
-            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id,$"title:{book.title}"});
+            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id });
+            await redisDriver.SortedSetRemoveAsync($"title:{book.title}",book.id);
+            await redisDriver.SortedSetRemoveAsync($"author:{book.author}",book.id);
             await redisDriver.SortedSetRemoveAsync("books:top_rated", book.id);
 
             return false;
         }
 
     }
-    public async Task<string?>FindBookIdByTitleAsync(string bookTitle){
-        var result =redisDriver.StringGetAsync($"title:{bookTitle}");
-        return result.ToString();
+    public async Task<string[]?> FindBooksIdByTitleAsync(string bookTitle)
+    {
+        var result =await  redisDriver.SetMembersAsync($"title:{bookTitle}");
+        string[] stringResult = result.Select(x=>x.ToString()).ToArray();
+        return stringResult;
     }
-    public async Task<string?>FindBookIdByAuthorAsync(string author){
-        var result =redisDriver.StringGetAsync($"author:{author}");
-        return result.ToString();
+    public async Task<string[]?> FindBooksIdByAuthorAsync(string author)
+    {
+        var result = await redisDriver.SetMembersAsync($"author:{author}");
+        string[] stringResult = result.Select(x=>x.ToString()).ToArray();
+        return stringResult;
     }
-    public async Task<Book?>FindBookById(string bookId){
+    //ovde vadimo presek skupova ako je skup prazan onda takva knjiga ne postoji
+    // razlog jer knjiga moze da ima vise izdanja i isti naziv i autora ali razlicito izdanje takodje ako je isti isbn to jje ista knjiga
+    // npr bibliija ima istog autora i isti naslov ali razlicita izdanja
+    public async Task<bool>CheckWhetherBookExists(BookCreateDTO book){
+        var presek=await redisDriver.SetCombineAsync(SetOperation.Intersect,new RedisKey[]{$"title:{book.title}",$"author:{book.author}",$"edition:{book.edition}"},CommandFlags.None);
+        if(!presek.Any()){
+            return false;
+        }
+        return true;
+    }
+    public async Task<Book?> FindBookById(string bookId)
+    {
         RedisValue[] bookFields =
         [
             "title",
@@ -93,12 +117,13 @@ public class BookRepository
             "amountOfRatings",
             "ratingSum"
         ];
-        var result =await redisDriver.HashGetAsync($"book:{bookId}",bookFields);
-        if(result==null){
+        var result = await redisDriver.HashGetAsync($"book:{bookId}", bookFields);
+        if (result == null)
+        {
             return null;
         }
         long.TryParse(result[8].ToString(), out long amountOfRatings);
-        int.TryParse(result[6].ToString(),out int numEdition);
+        int.TryParse(result[6].ToString(), out int numEdition);
         var foundBook = new Book
         {
             id = bookId,
@@ -107,8 +132,8 @@ public class BookRepository
             isbn = result[2].ToString(),
             publishedYear = Convert.ToInt32(result[3].ToString()),
             coverUrl = result[4].ToString(),
-            edition=result[5].ToString(),
-            editionNum=numEdition,
+            edition = result[5].ToString(),
+            editionNum = numEdition,
             rating = Convert.ToDouble(result[7].ToString()),
             amountOfRatings = amountOfRatings,
             ratingSum = Convert.ToDouble(result[9].ToString()),
@@ -117,17 +142,19 @@ public class BookRepository
         return foundBook;
     }
 
-    public async Task<bool> AddRating(string bookId,double newRating){
+    public async Task<bool> AddRating(string bookId, double newRating)
+    {
         //long one=1;
-        long incrNumber =await redisDriver.HashIncrementAsync($"book:{bookId}","amountOfRatings",1,CommandFlags.None);
-        double ratSum=await redisDriver.HashIncrementAsync($"book:{bookId}","ratingSum",newRating,CommandFlags.None);
-        double newWholeRating=incrNumber/ratSum;
+        long incrNumber = await redisDriver.HashIncrementAsync($"book:{bookId}", "amountOfRatings", 1, CommandFlags.None);
+        double ratSum = await redisDriver.HashIncrementAsync($"book:{bookId}", "ratingSum", newRating, CommandFlags.None);
+        double newWholeRating = incrNumber / ratSum;
         await redisDriver.SortedSetAddAsync("books:top_rated", bookId, newWholeRating);
-        return await redisDriver.HashSetAsync($"book:{bookId}","rating",newWholeRating);
+        return await redisDriver.HashSetAsync($"book:{bookId}", "rating", newWholeRating);
 
     }
-    public async Task<Dictionary<string,string>>FindTopNRatings(long N){
-        var result=  await  redisDriver.SortedSetRangeByRankWithScoresAsync(
+    public async Task<Dictionary<string, string>> FindTopNRatings(long N)
+    {
+        var result = await redisDriver.SortedSetRangeByRankWithScoresAsync(
             "books:top_rated",
              0,
              N,
@@ -136,15 +163,17 @@ public class BookRepository
         );
 
         Dictionary<string, string> returnValue = new Dictionary<string, string>();
-        foreach(var a in result){
-            returnValue.Add(a.Element,a.Score.ToString());
+        foreach (var a in result)
+        {
+            returnValue.Add(a.Element, a.Score.ToString());
         }
         return returnValue;
     }
     //Here we log we have read a book
     //start reading a book
-    public async Task StartReadingABook(string userId,string bookId){
-        string cypherQuery="""
+    public async Task StartReadingABook(string userId, string bookId)
+    {
+        string cypherQuery = """
         MATCH(a:User {id:$userId})
         MATCH(b:Book {id:$BookId})
         OPTIONAL MATCH (a)-[old:WANTS_TO_READ|HAS_READ]->(b)
@@ -152,34 +181,38 @@ public class BookRepository
 
         merge (a)-[r:STARTED_READING ]->(b)
         """;
-        var parameters=new{
-            userId=userId,
-            bookId=bookId
+        var parameters = new
+        {
+            userId = userId,
+            bookId = bookId
         };
 
-        await  neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+        await neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
 
     }
     // want to read a book
-    public async Task WantsToRead(string userId,string bookId){
-        string cypherQuery="""
+    public async Task WantsToRead(string userId, string bookId)
+    {
+        string cypherQuery = """
         MATCH(a:User {id:$userId})
         MATCH(b:Book {id:$BookId})
         OPTIONAL MATCH (a)-[old:STARTED_READING|HAS_READ]->(b)
                 DELETE old
         merge (a)-[r:WANTS_TO_READ ]->(b)
         """;
-        var parameters=new{
-            userId=userId,
-            bookId=bookId
+        var parameters = new
+        {
+            userId = userId,
+            bookId = bookId
         };
 
-        await  neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
+        await neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
 
     }
     // finished reading a book
-    public async Task HasReadABook(string userId,string bookId,double newRating,string rateText=null){
-        await AddRating(bookId,newRating);
+    public async Task HasReadABook(string userId, string bookId, double newRating, string rateText = null)
+    {
+        await AddRating(bookId, newRating);
         string cypherQuery = """
              MATCH (a:User {id: $userId})
              MATCH (b:Book {id: $bookId})
@@ -199,17 +232,17 @@ public class BookRepository
              )
              """;
 
-         var parameters = new
-         {
-             userId,
-             bookId,
-             rating = rateText,
-             newRating
-         };
+        var parameters = new
+        {
+            userId,
+            bookId,
+            rating = rateText,
+            newRating
+        };
 
-         await neoDriver.ExecutableQuery(cypherQuery)
-             .WithParameters(parameters)
-             .ExecuteAsync();
+        await neoDriver.ExecutableQuery(cypherQuery)
+            .WithParameters(parameters)
+            .ExecuteAsync();
 
     }
 }
