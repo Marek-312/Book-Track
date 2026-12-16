@@ -9,8 +9,8 @@ public class BookService
     public async Task<bool> SaveBookAsync(BookCreateDTO book)
     {
         //the book is the same if isbn and author and title are the same any other casethey are diferent
-        bool bookExists=await repository.CheckWhetherBookExists(book);
-        if(bookExists){
+        var bookIds=await repository.CheckWhetherBookExists(book);
+        if(!bookIds.Any()){
             return false;
         }
         Guid g = Guid.NewGuid();
