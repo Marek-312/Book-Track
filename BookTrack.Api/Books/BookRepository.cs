@@ -102,6 +102,9 @@ public class BookRepository
         }
         return true;
     }
+
+
+
     public async Task<Book?> FindBookById(string bookId)
     {
         RedisValue[] bookFields =
