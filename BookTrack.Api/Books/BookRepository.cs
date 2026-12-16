@@ -17,28 +17,28 @@ public class BookRepository
     //redis save
     public async Task<bool> SaveBookAsync(Book book)
     {
-
-        string bookKey = $"book:{book.id}";
-        HashEntry[] hashEntries = new HashEntry[]{
-            new HashEntry("title", book.title),
-            new HashEntry("author", book.author),
-            new HashEntry("isbn",book.isbn),
-            new HashEntry("publishedYear",book.publishedYear.ToString()),
-            new HashEntry("coverUrl",book.coverUrl),
-            new HashEntry("rating",book.rating.ToString()),
-            new HashEntry("amountOfRatings",book.amountOfRatings.ToString()),
-            new HashEntry("ratingSum",book.ratingSum.ToString())
-        };
-
-
-        var redisTx=redisDriver.CreateTransaction();
-        redisTx.HashSetAsync(bookKey, hashEntries);
-        redisTx.StringSetAsync($"title:{book.title}",book.id);
-        redisTx.StringSetAsync($"author:{book.author}",book.id);
-        redisTx.SortedSetAddAsync("books:top_rated", book.id, book.rating);
-
-        await redisTx.ExecuteAsync();
         try{
+            string bookKey = $"book:{book.id}";
+            HashEntry[] hashEntries = new HashEntry[]{
+                new HashEntry("title", book.title),
+                new HashEntry("author", book.author),
+                new HashEntry("isbn",book.isbn),
+                new HashEntry("publishedYear",book.publishedYear.ToString()),
+                new HashEntry("coverUrl",book.coverUrl),
+                new HashEntry("rating",book.rating.ToString()),
+                new HashEntry("amountOfRatings",book.amountOfRatings.ToString()),
+                new HashEntry("ratingSum",book.ratingSum.ToString())
+            };
+
+
+            var redisTx=redisDriver.CreateTransaction();
+            redisTx.HashSetAsync(bookKey, hashEntries);
+            redisTx.StringSetAsync($"title:{book.title}",book.id);
+            redisTx.StringSetAsync($"author:{book.author}",book.id);
+            redisTx.SortedSetAddAsync("books:top_rated", book.id, 0);
+
+            await redisTx.ExecuteAsync();
+
             string cypherQuery="""
             Create(u:Book{
             id:$id,
@@ -54,7 +54,14 @@ public class BookRepository
             await neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
             return true;
         }
-        catch(Exception){
+        catch(RedisException){
+            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id,$"title:{book.title}"});
+            await redisDriver.SortedSetRemoveAsync("books:top_rated", book.id);
+
+            return false;
+        }
+        catch (TransientException ex)
+        {
             await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id,$"title:{book.title}"});
             await redisDriver.SortedSetRemoveAsync("books:top_rated", book.id);
 
@@ -66,7 +73,6 @@ public class BookRepository
         var result =redisDriver.StringGetAsync($"title:{bookTitle}");
         return result.ToString();
     }
-
     public async Task<string?>FindBookIdByAuthorAsync(string author){
         var result =redisDriver.StringGetAsync($"author:{author}");
         return result.ToString();
