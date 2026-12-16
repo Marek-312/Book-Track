@@ -6,46 +6,32 @@ public class BookService
 {
     private readonly BookRepository repository;
     private readonly UserRepository userservice;
-    public async Task<bool>SaveBookAsync(string userId,BookCreateDTO book){
-        //the book title and the book author must be unique, so no 2 authors can create the same named book
-        var foundBook=await repository.FindBookIdByTitleAsync(book.title);
-
-        if(foundBook!=null){
+    public async Task<bool> SaveBookAsync(BookCreateDTO book)
+    {
+        //the book is the same if isbn and author and title are the same any other casethey are diferent
+        bool bookExists=await repository.CheckWhetherBookExists(book);
+        if(bookExists){
             return false;
         }
-
-        var foundAuthor=await repository.FindBookIdByAuthorAsync(book.author);
-
-        if(foundAuthor!=null){
-            var foundBookByAuhtor=await repository.FindBookById(foundAuthor);
-
-            if(foundBookByAuhtor.author.Equals(book.author)){
-
-                return false;
-
-            }
-
-        }
-        //now we know that surely there is no such book and its creation is valid
         Guid g = Guid.NewGuid();
-
-        var  b1 =new Book{
-
-            id=g.ToString(),
-
-            title=book.title,
-
-            author=book.author,
-
-            isbn=book.isbn,
-
-            publishedYear=book.publishedYear,
-
-            coverUrl=null
-
+        //from this point on we are sure that the book does not exist
+        var bookWhole=new Book{
+            id = g.ToString(),
+            title = book.title,
+            author =book.author,
+            isbn = book.isbn,
+            publishedYear = book.publishedYear,
+            coverUrl = book.coverUrl,
+            edition = book.edition,
+            editionNum = book.editionNum,
+            rating = -1,
+            amountOfRatings = 0,
+            ratingSum = 0,
         };
-
-        return await repository.SaveBookAsync(b1);
+        bool savedBook=await repository.SaveBookAsync(bookWhole);
+        return savedBook;
+    }
+    private async Task<bool> UpdateBookAsync(string userId, BookCreateDTO book){
 
     }
 }
