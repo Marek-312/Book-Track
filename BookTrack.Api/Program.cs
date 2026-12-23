@@ -7,6 +7,7 @@ using Neo4j.Driver;
 using StackExchange.Redis;
 using Auth;
 using User;
+using Friends;
 
 Env.TraversePath().Load();
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +37,7 @@ builder.Services.AddSingleton<UserRepository>();
 builder.Services.AddScoped<PasswordService>(); // <-- Make sure this is registered too
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<FriendsRepository>();
 // 4. JWT validation
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is missing from configuration");
