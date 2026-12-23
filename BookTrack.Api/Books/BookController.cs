@@ -19,6 +19,13 @@ public class BookController:ControllerBase{
         _service=service;
     }
 
+    [HttpGet("top-rated")]
+    public async Task<IActionResult> FindTopNRatings([FromQuery] long n = 10)
+    {
+        var result=await _service.FindTopNRatings(n);
+        return ToActionResult(result);
+    }
+
     [Authorize]
     [HttpPost("create-book")]
     public async Task<IActionResult> SaveBookAsync([FromBody] BookCreateDTO book)
@@ -113,7 +120,7 @@ public class BookController:ControllerBase{
         return string.IsNullOrWhiteSpace(userId)?null:userId;
     }
 
-    private IActionResult ToActionResult(Result<bool> result)
+    private IActionResult ToActionResult<T>(Result<T> result)
     {
         if(result.IsSucces){
             return Ok(result);

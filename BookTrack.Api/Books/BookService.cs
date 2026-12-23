@@ -71,6 +71,16 @@ public class BookService
         return books;
     }
 
+    public async Task<Result<Dictionary<string,string>>> FindTopNRatings(long N)
+    {
+        if (N < 1)
+        {
+            return Result<Dictionary<string,string>>.Failiure(new Error("INVALID_TOP_N","Number of top ratings must be at least 1.",ErrorType.Validation));
+        }
+        var ratings = await repository.FindTopNRatings(N);
+        return Result<Dictionary<string,string>>.Succes(ratings);
+    }
+
     //function to rate a book
     public async Task<Result<bool>> AddRating(string userId,string bookId,double newRating){
         var ratingError = ValidateRating(newRating);
