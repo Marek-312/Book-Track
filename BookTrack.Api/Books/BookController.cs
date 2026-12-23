@@ -11,7 +11,7 @@ using System.Security.Claims;
 using System.Text.Json;
 [ApiController]
 [Route("api/books")]
-[Tags("Authentication")]
+[Tags("Books")]
 public class BookController:ControllerBase{
     private readonly BookService _service;
 
@@ -19,9 +19,16 @@ public class BookController:ControllerBase{
         _service=service;
     }
 
-    /* public async SaveBookAsync(BookCreateDTO book){
-
-    }*/
+    [Authorize]
+    [HttpPost("create-book")]
+    public async Task<IActionResult> SaveBookAsync([FromBody] BookCreateDTO book)
+    {
+        var result=await _service.SaveBookAsync(book);
+        if(result.IsSucces){
+            return StatusCode(201,result);
+        }
+        return ToActionResult(result);
+    }
 
     [Authorize]
     [HttpPost("{bookId}/start-reading")]
