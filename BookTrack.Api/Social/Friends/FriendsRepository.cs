@@ -31,6 +31,18 @@ public class FriendsRepository{
         return true;
 
     }
+    public async Task<bool>RefuseFriendRequestAsync(string userId,string friendUserId){
+        string cypherQuery="""
+        MATCH (u:User {id: $userId})-[r:REQUEST_TO_FOLOW]->(f:User {id: $friendUserId})
+        DELETE r
+        """;
+        var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
+        if(res==null){
+            return false;
+        }
+        return true;
+
+    }
     public async Task<bool>AcceptFriendRequestAsync(string userId,string friendUserId){
 
         string cypherQuery="""
@@ -48,7 +60,7 @@ public class FriendsRepository{
     }
     public async Task<bool>UnfolowAFriend(string userId,string friendUserId){
         string cypherQuery="""
-        MATCH (u:User {id: $userId})-[r:REQUEST_TO_FOLOW]->(f:User {id: $friendUserId})
+        MATCH (u:User {id: $userId})-[r:FOLOWS]->(f:User {id: $friendUserId})
         DELETE r
         """;
 
