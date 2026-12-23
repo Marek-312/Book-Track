@@ -80,13 +80,13 @@ public class BookRepository
         }
 
     }
-    public async Task<string[]?> FindBooksIdByTitleAsync(string bookTitle)
+    public async Task<string[]?> FindBooksIdByTitleAsync(string bookTitle)//finished service
     {
         var result =await  redisDriver.SetMembersAsync($"title:{bookTitle}");
         string[] stringResult = result.Select(x=>x.ToString()).ToArray();
         return stringResult;
     }
-    public async Task<string[]?> FindBooksIdByAuthorAsync(string author)
+    public async Task<string[]?> FindBooksIdByAuthorAsync(string author)//finished service
     {
         var result = await redisDriver.SetMembersAsync($"author:{author}");
         string[] stringResult = result.Select(x=>x.ToString()).ToArray();
@@ -95,13 +95,13 @@ public class BookRepository
     //ovde vadimo presek skupova ako je skup prazan onda takva knjiga ne postoji
     // razlog jer knjiga moze da ima vise izdanja i isti naziv i autora ali razlicito izdanje takodje ako je isti isbn to jje ista knjiga
     // npr bibliija ima istog autora i isti naslov ali razlicita izdanja
-    public async Task<string[]?>CheckWhetherBookExists(BookCreateDTO book){
+    public async Task<string[]?>CheckWhetherBookExists(BookCreateDTO book){//finished service
         var presek=await redisDriver.SetCombineAsync(SetOperation.Intersect,new RedisKey[]{$"title:{book.title}",$"author:{book.author}",$"edition:{book.edition}"},CommandFlags.None);
         string [] stringResult=presek.Select(x=>x.ToString()).ToArray();
         return stringResult;
     }
 
-    public async Task<string[]?>CheckWhetherBookExistsByNameAndAuthor(string title,string author){
+    public async Task<string[]?>CheckWhetherBookExistsByNameAndAuthor(string title,string author){//finished service
 
         var presek=await redisDriver.SetCombineAsync(SetOperation.Intersect,new RedisKey[]{$"title:{title}",$"author:{author}"},CommandFlags.None);
 
@@ -152,7 +152,7 @@ public class BookRepository
 
         return foundBook;
     }
-
+    //dodaj ratings za ovo kasnije
     public async Task<bool> AddRating(string bookId, double newRating)
     {
         //long one=1;
@@ -256,4 +256,6 @@ public class BookRepository
             .ExecuteAsync();
 
     }
+    //to do
+    // diary sistem
 }
