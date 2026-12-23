@@ -153,7 +153,7 @@ public class BookRepository
         return foundBook;
     }
     //dodaj ratings za ovo kasnije
-    public async Task<bool> AddRating(string bookId, double newRating)
+    public async Task<bool> AddRating(string bookId, double newRating) //finished service
     {
         //long one=1;
         long incrNumber = await redisDriver.HashIncrementAsync($"book:{bookId}", "amountOfRatings", 1, CommandFlags.None);

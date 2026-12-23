@@ -52,4 +52,16 @@ public class BookService
         return books;
     }
 
+    //function to rate a book
+    public async Task<bool> AddRating(string bookId,double newRating){
+        var foundBook=await repository. FindBookById(bookId);//redundant check but better be safe
+        if(foundBook==null){
+            return false;
+        }
+        return await repository.AddRating(bookId,newRating);
+
+    }
+
+
+
 }
