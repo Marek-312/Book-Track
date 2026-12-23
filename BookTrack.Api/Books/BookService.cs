@@ -7,6 +7,13 @@ public class BookService
 {
     private readonly BookRepository repository;
     private readonly UserRepository userservice;
+
+    public BookService(BookRepository repository, UserRepository userservice)
+    {
+        this.repository = repository;
+        this.userservice = userservice;
+    }
+
     public async Task<bool> SaveBookAsync(BookCreateDTO book)
     {
         //the book is the same if isbn and author and title are the same any other casethey are diferent
