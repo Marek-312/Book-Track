@@ -256,6 +256,17 @@ public class BookRepository
             .ExecuteAsync();
 
     }
+    public async Task<bool>HasUserReadThisBook(string userId, string bookId){
+        string cypherQuery="""
+        MATCH(u:User{id:$userId}),
+        MATCH(b:Book{id$bookId}),
+        RETURN EXISTS((p)-[:HAS READ]->(b)) AS hasRead
+        """;
+
+        var result =await neoDriver.ExecutableQuery(cypherQuery).WithParameters(new {userId,bookId}).ExecuteAsync();
+        var hasRead=result.Result.Single().Get<bool>("hasRead");
+        return hasRead;
+    }
     //to do
     // diary sistem
 }
