@@ -71,7 +71,52 @@ public class BookService
 
     }
 
+    public async Task<bool> StartReadingABook(string userId, string bookId)
+    {
+        if (!await UserAndBookExist(userId, bookId))
+        {
+            return false;
+        }
+        await repository.StartReadingABook(userId, bookId);
+        return true;
+    }
 
+    public async Task<bool> WantsToRead(string userId, string bookId)
+    {
+        if (!await UserAndBookExist(userId, bookId))
+        {
+            return false;
+        }
+        await repository.WantsToRead(userId, bookId);
+        return true;
+    }
 
+    public async Task<bool> HasReadABook(string userId, string bookId, double? newRating = null, string rateText = null)
+    {
+        if (newRating.HasValue && (newRating < 1 || newRating > 5))
+        {
+            return false;
+        }
+        if (!await UserAndBookExist(userId, bookId))
+        {
+            return false;
+        }
+        return await repository.HasReadABook(userId, bookId, newRating, rateText);
+    }
+
+    private async Task<bool> UserAndBookExist(string userId, string bookId)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(bookId))
+        {
+            return false;
+        }
+        var foundUser = await userservice.GetUserHash(userId);
+        if (foundUser == null)
+        {
+            return false;
+        }
+        var foundBook = await repository.FindBookById(bookId);
+        return foundBook != null;
+    }
 
 }
