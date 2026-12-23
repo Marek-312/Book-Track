@@ -21,54 +21,67 @@ public class FriendsRepository{
         MATCH(u:User{id:$userId}),
         MATCH(f:User{id:$friendUserId}),
         MERGE (u)-[:REQUEST_TO_FOLOW]->(f)
-
+        RETURN count(r) AS request_count
         """;
 
         var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
-        if(res==null){
-            return false;
-        }
-        return true;
+        bool changed=res.Summary.Counters.ContainsUpdates;
+
+        return changed;
 
     }
+
     public async Task<bool>RefuseFriendRequestAsync(string userId,string friendUserId){
         string cypherQuery="""
         MATCH (u:User {id: $userId})-[r:REQUEST_TO_FOLOW]->(f:User {id: $friendUserId})
         DELETE r
+        RETURN count(r) as refuse_count
         """;
         var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
-        if(res==null){
+
+        bool changed=res.Summary.Counters.ContainsUpdates;
+
+        if(changed==false){
             return false;
         }
-        return true;
+
+
+        return res!=null;
 
     }
     public async Task<bool>AcceptFriendRequestAsync(string userId,string friendUserId){
 
-        string cypherQuery="""
-        MATCH (u:User {id: $userId})-[r:REQUEST_TO_FOLOW]->(f:User {id: $friendUserId})
-        DELETE r
-        MERGE (u)-[:FOLOWS]-(f)
-        """;
+        string cypherQuery = """
+            MATCH (u:User {id: $userId})-[r:REQUEST_TO_FOLLOW]->(f:User {id: $friendUserId})
+            DELETE r
+            MERGE (u)-[:FOLLOWS]->(f)
+            MERGE (f)-[:FOLLOWS]->(u)
+            RETURN count(r) AS acceptedCount
+            """;
+        var res = await _neo.ExecutableQuery(cypherQuery)
+            .WithParameters(new { userId, friendUserId })
+            .ExecuteAsync();
+        bool changed=res.Summary.Counters.ContainsUpdates;
 
-        var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
-        if(res==null){
+        if(changed==false){
             return false;
         }
-        return true;
-
+        return res != null;
     }
     public async Task<bool>UnfolowAFriend(string userId,string friendUserId){
         string cypherQuery="""
         MATCH (u:User {id: $userId})-[r:FOLOWS]->(f:User {id: $friendUserId})
         DELETE r
+        RETURN count(r) as unfolowCount
         """;
+        bool changed=res.Summary.Counters.ContainsUpdates;
 
-        var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
-        if(res==null){
+        if(changed==false){
             return false;
         }
-        return true;
+        var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
+
+        return res!=null;
     }
 
 }
