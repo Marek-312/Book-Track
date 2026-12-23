@@ -185,12 +185,14 @@ public class BookRepository
     public async Task StartReadingABook(string userId, string bookId)
     {
         string cypherQuery = """
-        MATCH(a:User {id:$userId})
-        MATCH(b:Book {id:$bookId})
+        MATCH (a:User {id: $userId})
+        MATCH (b:Book {id: $bookId})
         OPTIONAL MATCH (a)-[old:WANTS_TO_READ|HAS_READ]->(b)
-                DELETE old
-
-        merge (a)-[r:STARTED_READING ]->(b)
+        DELETE old
+        MERGE (a)-[r:STARTED_READING]->(b)
+        ON CREATE SET r.createdAt = datetime()
+        ON MATCH SET r.updatedAt = datetime()
+        RETURN a, b
         """;
         var parameters = new
         {
@@ -205,13 +207,16 @@ public class BookRepository
     public async Task WantsToRead(string userId, string bookId)
     {
         string cypherQuery = """
-        MATCH(a:User {id:$userId})
-        MATCH(b:Book {id:$bookId})
+        MATCH (a:User {id: $userId})
+        MATCH (b:Book {id: $bookId})
         OPTIONAL MATCH (a)-[old:STARTED_READING|HAS_READ]->(b)
-                DELETE old
-        merge (a)-[r:WANTS_TO_READ ]->(b)
+        DELETE old
+        MERGE (a)-[r:WANTS_TO_READ]->(b)
+        ON CREATE SET r.createdAt = datetime()
+        ON MATCH SET r.updatedAt = datetime()
+        RETURN a, b
         """;
-        var parameters = new
+         var parameters = new
         {
             userId = userId,
             bookId = bookId
@@ -230,20 +235,18 @@ public class BookRepository
         if (newRating.HasValue && (newRating < 1 || newRating > 5))
             throw new ArgumentOutOfRangeException(nameof(newRating));
 
-        string cypherQuery = """
+            string cypherQuery = """
             MATCH (a:User {id: $userId})
             MATCH (b:Book {id: $bookId})
 
             OPTIONAL MATCH (a)-[old:WANTS_TO_READ|STARTED_READING]->(b)
             DELETE old
 
-            MERGE (a)-[:HAS_READ]->(b)
+            MERGE (a)-[readRel:HAS_READ]->(b)
+            ON CREATE SET readRel.createdAt = datetime()
+            ON MATCH SET readRel.updatedAt = datetime()
 
             WITH a, b
-
-            OPTIONAL MATCH (a)-[:POSTED]->(existing:Rating)-[:FOR_BOOK]->(b)
-
-            WITH a, b, existing
 
             FOREACH (_ IN CASE
                 WHEN $newRating IS NOT NULL OR
@@ -251,6 +254,8 @@ public class BookRepository
                 THEN [1] ELSE [] END |
 
                 MERGE (r:Rating {id: $userId + '_' + $bookId})
+                ON CREATE SET r.createdAt = datetime()
+                ON MATCH SET r.updatedAt = datetime()
 
                 MERGE (a)-[:POSTED]->(r)
                 MERGE (r)-[:FOR_BOOK]->(b)
@@ -287,9 +292,11 @@ public class BookRepository
     }
     public async Task<bool>HasUserReadThisBook(string userId, string bookId){
         string cypherQuery="""
-        MATCH(u:User{id:$userId}),
-        MATCH(b:Book{id$bookId}),
-        RETURN EXISTS((p)-[:HAS READ]->(b)) AS hasRead
+        MATCH (a:User {id: $userId})
+        MATCH (b:Book {id: $bookId})
+        RETURN EXISTS {
+            MATCH (a)-[:HAS_READ]->(b)
+        } AS hasRead
         """;
 
         var result =await neoDriver.ExecutableQuery(cypherQuery).WithParameters(new {userId,bookId}).ExecuteAsync();
