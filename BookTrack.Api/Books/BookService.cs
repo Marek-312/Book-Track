@@ -53,14 +53,23 @@ public class BookService
     }
 
     //function to rate a book
-    public async Task<bool> AddRating(string bookId,double newRating){
-        var foundBook=await repository. FindBookById(bookId);//redundant check but better be safe
+    public async Task<bool> AddRating(string userId,string bookId,double newRating){
+        var foundBook=await repository.FindBookById(bookId);//redundant check but better be safe
         if(foundBook==null){
+            return false;
+        }
+        var foundUser=await userservice.GetUserHash(userId);
+        if(foundUser==null){
+            return false;
+        }
+        //checking whether the book has been read
+        if(!repository.HasUserReadThisBook(userId,bookId)){
             return false;
         }
         return await repository.AddRating(bookId,newRating);
 
     }
+
 
 
 
