@@ -54,17 +54,17 @@ public class BookRepository
             {
                 id = book.id,
                 title = book.title,
-                autho = book.author
+                author = book.author
             };
             await neoDriver.ExecutableQuery(cypherQuery).WithParameters(parameters).ExecuteAsync();
             return true;
         }
         catch (RedisException)
         {
-            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id });
-            await redisDriver.SortedSetRemoveAsync($"title:{book.title}",book.id);
-            await redisDriver.SortedSetRemoveAsync($"author:{book.author}",book.id);
-            await redisDriver.SortedSetRemoveAsync($"edition:{book.edition}",book.id);
+            await redisDriver.KeyDeleteAsync($"book:{book.id}");
+            await redisDriver.SetRemoveAsync($"title:{book.title}",book.id);
+            await redisDriver.SetRemoveAsync($"author:{book.author}",book.id);
+            await redisDriver.SetRemoveAsync($"edition:{book.edition}",book.id);
             await redisDriver.SortedSetRemoveAsync("books:top_rated", book.id);
 
             return false;
@@ -158,7 +158,7 @@ public class BookRepository
         //long one=1;
         long incrNumber = await redisDriver.HashIncrementAsync($"book:{bookId}", "amountOfRatings", 1, CommandFlags.None);
         double ratSum = await redisDriver.HashIncrementAsync($"book:{bookId}", "ratingSum", newRating, CommandFlags.None);
-        double newWholeRating = incrNumber / ratSum;
+        double newWholeRating = ratSum/incrNumber ;
         await redisDriver.SortedSetAddAsync("books:top_rated", bookId, newWholeRating);
         return await redisDriver.HashSetAsync($"book:{bookId}", "rating", newWholeRating);
 
@@ -186,7 +186,7 @@ public class BookRepository
     {
         string cypherQuery = """
         MATCH(a:User {id:$userId})
-        MATCH(b:Book {id:$BookId})
+        MATCH(b:Book {id:$bookId})
         OPTIONAL MATCH (a)-[old:WANTS_TO_READ|HAS_READ]->(b)
                 DELETE old
 
@@ -206,7 +206,7 @@ public class BookRepository
     {
         string cypherQuery = """
         MATCH(a:User {id:$userId})
-        MATCH(b:Book {id:$BookId})
+        MATCH(b:Book {id:$bookId})
         OPTIONAL MATCH (a)-[old:STARTED_READING|HAS_READ]->(b)
                 DELETE old
         merge (a)-[r:WANTS_TO_READ ]->(b)
@@ -221,40 +221,69 @@ public class BookRepository
 
     }
     // finished reading a book
-    public async Task HasReadABook(string userId, string bookId, double newRating, string rateText = null)
+    public async Task<bool> HasReadABook(
+        string userId,
+        string bookId,
+        double? newRating = null,
+        string rateText = null)
     {
-        await AddRating(bookId, newRating);
+        if (newRating.HasValue && (newRating < 1 || newRating > 5))
+            throw new ArgumentOutOfRangeException(nameof(newRating));
+
         string cypherQuery = """
-             MATCH (a:User {id: $userId})
-             MATCH (b:Book {id: $bookId})
+            MATCH (a:User {id: $userId})
+            MATCH (b:Book {id: $bookId})
 
-             // 1. Always update the reading status to HAS_READ
-             OPTIONAL MATCH (a)-[old:WANTS_TO_READ|STARTED_READING]->(b)
-             DELETE old
-             MERGE (a)-[:HAS_READ]->(b)
+            OPTIONAL MATCH (a)-[old:WANTS_TO_READ|STARTED_READING]->(b)
+            DELETE old
 
-             // 2. Only create/update the Rating node if $rating is provided and not empty
-             FOREACH (_ IN CASE WHEN $rating IS NOT NULL AND trim($rating) <> '' THEN [1] ELSE [] END |
-                 MERGE (r:Rating {id: $userId + '_' + $bookId})
-                 MERGE (a)-[:POSTED]->(r)
-                 MERGE (r)-[:FOR_BOOK]->(b)
-                 SET r.rateText = $rating
-                 SET r.rateValue=$newRating
-             )
-             """;
+            MERGE (a)-[:HAS_READ]->(b)
+
+            WITH a, b
+
+            OPTIONAL MATCH (a)-[:POSTED]->(existing:Rating)-[:FOR_BOOK]->(b)
+
+            WITH a, b, existing
+
+            FOREACH (_ IN CASE
+                WHEN $newRating IS NOT NULL OR
+                     ($rating IS NOT NULL AND trim($rating) <> '')
+                THEN [1] ELSE [] END |
+
+                MERGE (r:Rating {id: $userId + '_' + $bookId})
+
+                MERGE (a)-[:POSTED]->(r)
+                MERGE (r)-[:FOR_BOOK]->(b)
+
+                FOREACH (__ IN CASE
+                    WHEN $newRating IS NOT NULL THEN [1]
+                    ELSE [] END |
+                    SET r.rateValue = $newRating
+                )
+
+                FOREACH (__ IN CASE
+                    WHEN $rating IS NOT NULL AND trim($rating) <> ''
+                    THEN [1] ELSE [] END |
+                    SET r.rateText = $rating
+                )
+            )
+
+            RETURN count(b) > 0 AS success
+            """;
 
         var parameters = new
         {
             userId,
             bookId,
-            rating = rateText,
-            newRating
+            newRating,
+            rating = rateText
         };
 
-        await neoDriver.ExecutableQuery(cypherQuery)
+        var result = await neoDriver.ExecutableQuery(cypherQuery)
             .WithParameters(parameters)
             .ExecuteAsync();
 
+        return result.Result.Count > 0;
     }
     public async Task<bool>HasUserReadThisBook(string userId, string bookId){
         string cypherQuery="""

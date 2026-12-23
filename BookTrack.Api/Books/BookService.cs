@@ -10,7 +10,7 @@ public class BookService
     {
         //the book is the same if isbn and author and title are the same any other casethey are diferent
         var bookIds=await repository.CheckWhetherBookExists(book);
-        if(!bookIds.Any()){
+        if(bookIds.Any()){
             return false;
         }
         Guid g = Guid.NewGuid();
@@ -41,7 +41,7 @@ public class BookService
     }
     public async Task<Book[]>FindBooksByTitle(string title){
 
-        var bookIds= await repository.FindBooksIdByAuthorAsync(title);
+        var bookIds= await repository.FindBooksIdByTitleAsync(title);
         var books = await Task.WhenAll(bookIds.Select(x => repository.FindBookById(x)));
         return books;
 
@@ -63,7 +63,8 @@ public class BookService
             return false;
         }
         //checking whether the book has been read
-        if(!repository.HasUserReadThisBook(userId,bookId)){
+        var result2=await repository.HasUserReadThisBook(userId,bookId);
+        if(result2==false){
             return false;
         }
         return await repository.AddRating(bookId,newRating);
