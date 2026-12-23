@@ -7,5 +7,5 @@ public class RecomendationsDTO
     public string? BookId { get; set; }
     public string? BookTitle { get; set; }
     public string? ActivityType { get; set; }
-    public long? CreatedAt { get; set; }
+    public DateTimeOffset? CreatedAt { get; set; }
 }
