@@ -14,12 +14,20 @@ public class BookService
         this.userservice = userservice;
     }
 
-    public async Task<bool> SaveBookAsync(BookCreateDTO book)
+    public async Task<Result<bool>> SaveBookAsync(BookCreateDTO book)
     {
+        if (book == null ||
+            string.IsNullOrWhiteSpace(book.title) ||
+            string.IsNullOrWhiteSpace(book.author) ||
+            string.IsNullOrWhiteSpace(book.isbn) ||
+            string.IsNullOrWhiteSpace(book.edition))
+        {
+            return Result<bool>.Failiure(new Error("BOOK_FIELDS_REQUIRED","Title, author, isbn and edition are required.",ErrorType.Validation));
+        }
         //the book is the same if isbn and author and title are the same any other casethey are diferent
         var bookIds=await repository.CheckWhetherBookExists(book);
         if(bookIds.Any()){
-            return false;
+            return Result<bool>.Failiure(new Error("BOOK_ALREADY_EXISTS","A book with the same title, author and edition already exists.",ErrorType.Conflict));
         }
         Guid g = Guid.NewGuid();
         //from this point on we are sure that the book does not exist
@@ -37,7 +45,10 @@ public class BookService
             ratingSum = 0,
         };
         bool savedBook=await repository.SaveBookAsync(bookWhole);
-        return savedBook;
+        if(!savedBook){
+            return Result<bool>.Failiure(new Error("BOOK_SAVE_FAILED","Could not save the book.",ErrorType.Conflict));
+        }
+        return Result<bool>.Succes(true);
     }
 
     public async Task<Book[]>FindBooksByAuhtor(string author){
