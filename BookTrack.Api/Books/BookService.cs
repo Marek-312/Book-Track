@@ -1,5 +1,6 @@
 namespace Books;
 
+using Response;
 using User;
 
 public class BookService
@@ -53,70 +54,103 @@ public class BookService
     }
 
     //function to rate a book
-    public async Task<bool> AddRating(string userId,string bookId,double newRating){
-        var foundBook=await repository.FindBookById(bookId);//redundant check but better be safe
-        if(foundBook==null){
-            return false;
+    public async Task<Result<bool>> AddRating(string userId,string bookId,double newRating){
+        var ratingError = ValidateRating(newRating);
+        if (ratingError != null)
+        {
+            return Result<bool>.Failiure(ratingError);
         }
-        var foundUser=await userservice.GetUserHash(userId);
-        if(foundUser==null){
-            return false;
+        var validationError = await ValidateUserAndBook(userId, bookId);
+        if (validationError != null)
+        {
+            return Result<bool>.Failiure(validationError);
         }
         //checking whether the book has been read
-        var result2=await repository.HasUserReadThisBook(userId,bookId);
-        if(result2==false){
-            return false;
+        var hasRead = await repository.HasUserReadThisBook(userId, bookId);
+        if (!hasRead)
+        {
+            return Result<bool>.Failiure(new Error("BOOK_NOT_READ","You can only rate a book you have read.",ErrorType.Conflict));
         }
-        return await repository.AddRating(bookId,newRating);
-
+        var success = await repository.AddRating(bookId, newRating);
+        if (!success)
+        {
+            return Result<bool>.Failiure(new Error("RATING_SAVE_FAILED","Could not save the rating.",ErrorType.Conflict));
+        }
+        return Result<bool>.Succes(true);
     }
 
-    public async Task<bool> StartReadingABook(string userId, string bookId)
+    public async Task<Result<bool>> StartReadingABook(string userId, string bookId)
     {
-        if (!await UserAndBookExist(userId, bookId))
+        var validationError = await ValidateUserAndBook(userId, bookId);
+        if (validationError != null)
         {
-            return false;
+            return Result<bool>.Failiure(validationError);
         }
         await repository.StartReadingABook(userId, bookId);
-        return true;
+        return Result<bool>.Succes(true);
     }
 
-    public async Task<bool> WantsToRead(string userId, string bookId)
+    public async Task<Result<bool>> WantsToRead(string userId, string bookId)
     {
-        if (!await UserAndBookExist(userId, bookId))
+        var validationError = await ValidateUserAndBook(userId, bookId);
+        if (validationError != null)
         {
-            return false;
+            return Result<bool>.Failiure(validationError);
         }
         await repository.WantsToRead(userId, bookId);
-        return true;
+        return Result<bool>.Succes(true);
     }
 
-    public async Task<bool> HasReadABook(string userId, string bookId, double? newRating = null, string rateText = null)
+    public async Task<Result<bool>> HasReadABook(string userId, string bookId, double? newRating = null, string rateText = null)
     {
-        if (newRating.HasValue && (newRating < 1 || newRating > 5))
+        var ratingError = ValidateRating(newRating);
+        if (ratingError != null)
         {
-            return false;
+            return Result<bool>.Failiure(ratingError);
         }
-        if (!await UserAndBookExist(userId, bookId))
+        var validationError = await ValidateUserAndBook(userId, bookId);
+        if (validationError != null)
         {
-            return false;
+            return Result<bool>.Failiure(validationError);
         }
-        return await repository.HasReadABook(userId, bookId, newRating, rateText);
+        var success = await repository.HasReadABook(userId, bookId, newRating, rateText);
+        if (!success)
+        {
+            return Result<bool>.Failiure(new Error("BOOK_READ_FAILED","Could not mark the book as read.",ErrorType.Conflict));
+        }
+        return Result<bool>.Succes(true);
     }
 
-    private async Task<bool> UserAndBookExist(string userId, string bookId)
+    private static Error? ValidateRating(double? rating)
     {
-        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(bookId))
+        if (rating.HasValue && !(rating.Value >= 1 && rating.Value <= 5))
         {
-            return false;
+            return new Error("INVALID_RATING","Rating must be between 1 and 5.",ErrorType.Validation);
+        }
+        return null;
+    }
+
+    private async Task<Error?> ValidateUserAndBook(string userId, string bookId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return new Error("USER_ID_REQUIRED","User id is required.",ErrorType.Validation);
+        }
+        if (string.IsNullOrWhiteSpace(bookId))
+        {
+            return new Error("BOOK_ID_REQUIRED","Book id is required.",ErrorType.Validation);
+        }
+        var foundBook = await repository.FindBookById(bookId);
+        if (foundBook == null)
+        {
+            return new Error("BOOK_NOT_FOUND","Book was not found.",ErrorType.NotFound);
         }
         var foundUser = await userservice.GetUserHash(userId);
         if (foundUser == null)
         {
-            return false;
+            return new Error("USER_NOT_FOUND","User was not found.",ErrorType.NotFound);
         }
-        var foundBook = await repository.FindBookById(bookId);
-        return foundBook != null;
+        return null;
     }
 
 }
