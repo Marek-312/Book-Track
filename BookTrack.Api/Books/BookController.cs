@@ -1,16 +1,123 @@
 namespace Books;
+using Response;
 using User;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Security.Claims;
+using System.Text.Json;
 [ApiController]
-[Route("[controller]")]
+[Route("api/books")]
 [Tags("Authentication")]
 public class BookController:ControllerBase{
     private readonly BookService _service;
-    public async SaveBookAsync(BookCreateDTO book){
 
+    public BookController(BookService service){
+        _service=service;
+    }
+
+    /* public async SaveBookAsync(BookCreateDTO book){
+
+    }*/
+
+    [Authorize]
+    [HttpPost("{bookId}/start-reading")]
+    public async Task<IActionResult> StartReadingABook(string bookId)
+    {
+        var userId=GetUserId();
+        if(userId==null){
+            return Unauthorized();
+        }
+        var result=await _service.StartReadingABook(userId,bookId);
+        return ToActionResult(result);
+    }
+
+    [Authorize]
+    [HttpPost("{bookId}/want-to-read")]
+    public async Task<IActionResult> WantsToRead(string bookId)
+    {
+        var userId=GetUserId();
+        if(userId==null){
+            return Unauthorized();
+        }
+        var result=await _service.WantsToRead(userId,bookId);
+        return ToActionResult(result);
+    }
+
+    [Authorize]
+    [HttpPost("{bookId}/finish-reading")]
+    public async Task<IActionResult> HasReadABook(
+        string bookId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] JsonElement? body)
+    {
+        var userId=GetUserId();
+        if(userId==null){
+            return Unauthorized();
+        }
+
+        double? rating=null;
+        string? rateText=null;
+
+        if(body.HasValue && body.Value.ValueKind!=JsonValueKind.Null){
+            if(body.Value.ValueKind!=JsonValueKind.Object){
+                return BadRequest("Request body must be a JSON object.");
+            }
+
+            if(body.Value.TryGetProperty("rating",out var ratingElement) &&
+               ratingElement.ValueKind!=JsonValueKind.Null){
+                if(ratingElement.ValueKind!=JsonValueKind.Number ||
+                   !ratingElement.TryGetDouble(out var parsedRating)){
+                    return BadRequest("Rating must be a number.");
+                }
+                rating=parsedRating;
+            }
+
+            if(body.Value.TryGetProperty("rateText",out var rateTextElement) &&
+               rateTextElement.ValueKind!=JsonValueKind.Null){
+                if(rateTextElement.ValueKind!=JsonValueKind.String){
+                    return BadRequest("Review text must be a string.");
+                }
+                rateText=rateTextElement.GetString();
+            }
+        }
+
+        var result=await _service.HasReadABook(userId,bookId,rating,rateText);
+        return ToActionResult(result);
+    }
+
+    [Authorize]
+    [HttpPost("{bookId}/rating")]
+    public async Task<IActionResult> AddRating(string bookId,[FromBody] double rating)
+    {
+        var userId=GetUserId();
+        if(userId==null){
+            return Unauthorized();
+        }
+        var result=await _service.AddRating(userId,bookId,rating);
+        return ToActionResult(result);
+    }
+
+    private string? GetUserId()
+    {
+        var userId=User.FindFirstValue(ClaimTypes.NameIdentifier)??User.FindFirstValue("sub");
+        return string.IsNullOrWhiteSpace(userId)?null:userId;
+    }
+
+    private IActionResult ToActionResult(Result<bool> result)
+    {
+        if(result.IsSucces){
+            return Ok(result);
+        }
+        var error=result.Error!;
+        return error.type switch{
+            ErrorType.Validation=>BadRequest(error.Message),
+            ErrorType.NotFound=>NotFound(error.Message),
+            ErrorType.Conflict=>Conflict(error.Message),
+            ErrorType.Unauthorized=>Unauthorized(error.Message),
+            _=>StatusCode(500,error.Message)
+        };
     }
 }
