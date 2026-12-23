@@ -13,17 +13,50 @@ public class FriendsRepository{
         _redis=redis.GetDatabase();
         _neo=neo;
     }
-    public async Task<bool>FolowAFriend(string userId,string friendUserId){
+    //fix folow and implement send friend request and rejection
+    // i to je otprilike to, tadaaaa
+    // UU mozda da dodamo ne?da? ne , ovako  da dodamo samo send request i reject i accept request i da dodamo samo stavke i tjt
+    public async Task<bool>SendAFriendRequestAsync(string userId,string friendUserId){
         string cypherQuery="""
         MATCH(u:User{id:$userId}),
         MATCH(f:User{id:$friendUserId}),
-        MERGE (u)-[:FOLOWS]->(f)
+        MERGE (u)-[:REQUEST_TO_FOLOW]->(f)
 
         """;
-        await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
-        return false;
+
+        var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
+        if(res==null){
+            return false;
+        }
+        return true;
 
     }
+    public async Task<bool>AcceptFriendRequestAsync(string userId,string friendUserId){
 
+        string cypherQuery="""
+        MATCH (u:User {id: $userId})-[r:REQUEST_TO_FOLOW]->(f:User {id: $friendUserId})
+        DELETE r
+        MERGE (u)-[:FOLOWS]-(f)
+        """;
+
+        var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
+        if(res==null){
+            return false;
+        }
+        return true;
+
+    }
+    public async Task<bool>UnfolowAFriend(string userId,string friendUserId){
+        string cypherQuery="""
+        MATCH (u:User {id: $userId})-[r:REQUEST_TO_FOLOW]->(f:User {id: $friendUserId})
+        DELETE r
+        """;
+
+        var res=await _neo.ExecutableQuery(cypherQuery).WithParameters(new {userId,friendUserId}).ExecuteAsync();
+        if(res==null){
+            return false;
+        }
+        return true;
+    }
 
 }
