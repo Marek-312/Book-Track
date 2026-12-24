@@ -1,0 +1,87 @@
+<main class="auth-page" aria-labelledby="register-title">
+  <div class="auth-card card">
+    <p class="eyebrow">Join the reading room</p>
+    <h1 id="register-title">Create your account</h1>
+    <p class="muted auth-intro">
+      Keep shelves for what you want to read, what you're reading and what you've finished.
+    </p>
+
+    @if (error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="field">
+        <label for="register-username">Username</label>
+        <input
+          id="register-username"
+          class="input"
+          type="text"
+          formControlName="username"
+          autocomplete="username"
+          [attr.aria-invalid]="form.controls.username.invalid && form.controls.username.touched"
+        />
+        @if (form.controls.username.invalid && form.controls.username.touched) {
+          <p class="field-error">Choose a username.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="register-email">Email</label>
+        <input
+          id="register-email"
+          class="input"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+        />
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <p class="field-error">Enter a valid email address.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="register-password">Password</label>
+        <input
+          id="register-password"
+          class="input"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+        />
+        @if (form.controls.password.invalid && form.controls.password.touched) {
+          <p class="field-error">Choose a password.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="register-confirm">Confirm password</label>
+        <input
+          id="register-confirm"
+          class="input"
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+          [attr.aria-invalid]="passwordMismatch"
+        />
+        @if (passwordMismatch) {
+          <p class="field-error">The passwords do not match.</p>
+        }
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading()">
+        @if (loading()) {
+          <span class="loading-dots">Creating account</span>
+        } @else {
+          Create account
+        }
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      Already have an account? <a routerLink="/login">Log in</a>
+    </p>
+  </div>
+</main>

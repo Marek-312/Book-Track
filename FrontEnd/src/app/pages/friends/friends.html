@@ -1,0 +1,226 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Reading is better shared</p>
+    <h1>Friends</h1>
+    <p>See who is on your friends list, answer new requests and find other readers by username.</p>
+  </div>
+</div>
+
+@if (actionError()) {
+  <div class="alert alert-error" role="alert">{{ actionError() }}</div>
+}
+@if (actionSuccess()) {
+  <div class="alert alert-success" role="status">{{ actionSuccess() }}</div>
+}
+
+<section class="card friends-section" aria-labelledby="requests-heading">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Waiting for you</p>
+      <h2 id="requests-heading">
+        Incoming requests
+        @if (!requestsLoading() && !requestsError()) {
+          <span class="count-pill">{{ requests().length }}</span>
+        }
+      </h2>
+    </div>
+  </div>
+
+  @if (requestsLoading()) {
+    <div class="state state-loading" role="status">
+      <p class="loading-dots">Checking for requests</p>
+    </div>
+  } @else if (requestsError()) {
+    <div class="state state-error" role="alert">
+      <p>{{ requestsError() }}</p>
+      <button class="btn btn-secondary btn-small" type="button" (click)="loadRequests()">Try again</button>
+    </div>
+  } @else if (requests().length === 0) {
+    <div class="state state-empty">
+      <p>No pending requests. New friend requests will appear here.</p>
+    </div>
+  } @else {
+    <ul class="people-list">
+      @for (person of requests(); track person.id) {
+        <li class="person-row">
+          <div class="person-identity">
+            <span class="person-avatar" aria-hidden="true">{{ person.username.slice(0, 1).toUpperCase() }}</span>
+            <span class="person-name">{{ person.username }}</span>
+          </div>
+          <div class="person-actions">
+            <button
+              class="btn btn-primary btn-small"
+              type="button"
+              [disabled]="actionKey() !== null"
+              (click)="acceptRequest(person)"
+            >
+              @if (actionKey() === 'request:' + person.id + ':accept') {
+                <span class="loading-dots">Accepting</span>
+              } @else {
+                Accept
+              }
+            </button>
+            <button
+              class="btn btn-danger btn-small"
+              type="button"
+              [disabled]="actionKey() !== null"
+              (click)="refuseRequest(person)"
+            >
+              @if (actionKey() === 'request:' + person.id + ':refuse') {
+                <span class="loading-dots">Declining</span>
+              } @else {
+                Decline
+              }
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="card friends-section" aria-labelledby="friends-heading">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Your circle</p>
+      <h2 id="friends-heading">
+        Your friends
+        @if (!friendsLoading() && !friendsError()) {
+          <span class="count-pill">{{ friends().length }}</span>
+        }
+      </h2>
+    </div>
+  </div>
+
+  @if (friendsLoading()) {
+    <div class="state state-loading" role="status">
+      <p class="loading-dots">Gathering your friends</p>
+    </div>
+  } @else if (friendsError()) {
+    <div class="state state-error" role="alert">
+      <p>{{ friendsError() }}</p>
+      <button class="btn btn-secondary btn-small" type="button" (click)="loadFriends()">Try again</button>
+    </div>
+  } @else if (friends().length === 0) {
+    <div class="state state-empty">
+      <p>You don't have any friends yet. Search for a reader below and send your first request.</p>
+    </div>
+  } @else {
+    <ul class="people-list">
+      @for (person of friends(); track person.id) {
+        <li class="person-row">
+          <div class="person-identity">
+            <span class="person-avatar" aria-hidden="true">{{ person.username.slice(0, 1).toUpperCase() }}</span>
+            <span class="person-name">{{ person.username }}</span>
+            <span class="tag tag-accent">Friends</span>
+          </div>
+          <div class="person-actions">
+            <button
+              class="btn btn-danger btn-small"
+              type="button"
+              [disabled]="actionKey() !== null"
+              (click)="unfollow(person)"
+            >
+              @if (actionKey() === 'friend:' + person.id + ':unfollow') {
+                <span class="loading-dots">Removing</span>
+              } @else {
+                Remove friend
+              }
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="card friends-section" aria-labelledby="find-heading">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Find readers</p>
+      <h2 id="find-heading">Search for people</h2>
+    </div>
+  </div>
+
+  <div class="search-row">
+    <label class="visually-hidden" for="friend-search">Search users by username</label>
+    <input
+      id="friend-search"
+      class="input search-input"
+      type="search"
+      [formControl]="searchControl"
+      placeholder="Search by username…"
+      autocomplete="off"
+    />
+  </div>
+
+  @if (searchLoading()) {
+    <div class="state state-loading" role="status">
+      <p class="loading-dots">Looking for readers</p>
+    </div>
+  } @else if (searchError()) {
+    <div class="state state-error" role="alert">
+      <p>{{ searchError() }}</p>
+      <button class="btn btn-secondary btn-small" type="button" (click)="retrySearch()">Try again</button>
+    </div>
+  } @else if (hasSearched() && searchResults().length === 0) {
+    <div class="state state-empty">
+      <p>No readers match “{{ searchTerm() }}”. Try a different username.</p>
+    </div>
+  } @else if (searchResults().length > 0) {
+    <ul class="people-list">
+      @for (person of searchResults(); track person.id) {
+        <li class="person-row">
+          <div class="person-identity">
+            <span class="person-avatar" aria-hidden="true">{{ person.username.slice(0, 1).toUpperCase() }}</span>
+            <span class="person-name">{{ person.username }}</span>
+            @if (relationshipLabel(person.relationship)) {
+              <span class="tag" [class.tag-accent]="person.relationship === 'friends'">
+                {{ relationshipLabel(person.relationship) }}
+              </span>
+            }
+          </div>
+          <div class="person-actions">
+            @switch (person.relationship) {
+              @case ('none') {
+                <button
+                  class="btn btn-primary btn-small"
+                  type="button"
+                  [disabled]="actionKey() !== null"
+                  (click)="sendRequest(person)"
+                >
+                  @if (actionKey() === 'search:' + person.id + ':request') {
+                    <span class="loading-dots">Sending</span>
+                  } @else {
+                    Add friend
+                  }
+                </button>
+              }
+              @case ('request_received') {
+                <button
+                  class="btn btn-primary btn-small"
+                  type="button"
+                  [disabled]="actionKey() !== null"
+                  (click)="acceptFromSearch(person)"
+                >
+                  @if (actionKey() === 'search:' + person.id + ':accept') {
+                    <span class="loading-dots">Accepting</span>
+                  } @else {
+                    Accept request
+                  }
+                </button>
+              }
+              @default {
+                <span class="muted small">
+                  {{ person.relationship === 'friends' ? 'Already friends' : 'Waiting for a reply' }}
+                </span>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="muted search-hint">Type a username to find readers you can add as friends.</p>
+  }
+</section>

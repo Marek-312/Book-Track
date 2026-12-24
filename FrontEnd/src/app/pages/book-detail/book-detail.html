@@ -1,0 +1,146 @@
+<div class="detail-top">
+  <a class="back-link" routerLink="/browse">← Back to browse</a>
+</div>
+
+@if (loading()) {
+  <h1 class="visually-hidden">Book details</h1>
+  <div class="state state-loading" role="status">
+    <p class="loading-dots">Opening the book</p>
+  </div>
+} @else if (error()) {
+  <h1 class="visually-hidden">Book details</h1>
+  <div class="state state-error" role="alert">
+    <p>{{ error() }}</p>
+    <button class="btn btn-secondary btn-small" type="button" (click)="reload()">Try again</button>
+  </div>
+} @else {
+  @if (book(); as b) {
+    <article class="book-detail">
+      <div class="detail-cover-wrap">
+        <div class="book-cover detail-cover">
+          <div class="cover-placeholder" aria-hidden="true">
+            <span>{{ b.title }}</span>
+          </div>
+          @if (coverUrl() && !coverFailed()) {
+            <img
+              [src]="coverUrl()"
+              [alt]="'Cover of ' + b.title"
+              (error)="coverFailed.set(true)"
+            />
+          }
+        </div>
+      </div>
+
+      <div class="detail-info">
+        <p class="eyebrow">Book details</p>
+        <h1>{{ b.title }}</h1>
+        <p class="detail-author">by {{ b.author }}</p>
+
+        <div class="detail-rating" aria-label="Average rating">
+          <span class="rating-value"><span aria-hidden="true">★</span> {{ averageRatingLabel() }}</span>
+          <span class="muted small">{{ ratingsCountLabel() }}</span>
+        </div>
+
+        <dl class="detail-facts">
+          <div>
+            <dt>Edition</dt>
+            <dd>{{ b.edition }}@if (b.editionNum) {, no. {{ b.editionNum }}}</dd>
+          </div>
+          <div>
+            <dt>Published</dt>
+            <dd>{{ b.publishedYear ?? 'Unknown' }}</dd>
+          </div>
+          <div>
+            <dt>ISBN</dt>
+            <dd>{{ b.isbn }}</dd>
+          </div>
+        </dl>
+
+        @if (actionError()) {
+          <div class="alert alert-error" role="alert">{{ actionError() }}</div>
+        }
+        @if (actionSuccess()) {
+          <div class="alert alert-success" role="status">{{ actionSuccess() }}</div>
+        }
+
+        <section class="shelf-section" aria-labelledby="shelf-heading">
+          <h2 id="shelf-heading">Put it on a shelf</h2>
+          <div class="shelf-buttons" role="group" aria-label="Reading status">
+            <button
+              class="btn shelf-btn"
+              type="button"
+              [class.active]="status() === 'WANTS_TO_READ'"
+              [attr.aria-pressed]="status() === 'WANTS_TO_READ'"
+              [disabled]="actionLoading() !== null"
+              (click)="setShelf('WANTS_TO_READ')"
+            >
+              Want to read
+            </button>
+            <button
+              class="btn shelf-btn"
+              type="button"
+              [class.active]="status() === 'STARTED_READING'"
+              [attr.aria-pressed]="status() === 'STARTED_READING'"
+              [disabled]="actionLoading() !== null"
+              (click)="setShelf('STARTED_READING')"
+            >
+              Reading
+            </button>
+            <button
+              class="btn shelf-btn"
+              type="button"
+              [class.active]="status() === 'HAS_READ'"
+              [attr.aria-pressed]="status() === 'HAS_READ'"
+              [disabled]="actionLoading() !== null"
+              (click)="setShelf('HAS_READ')"
+            >
+              Finished
+            </button>
+          </div>
+          @if (actionLoading() && actionLoading() !== 'review') {
+            <p class="muted small" role="status">Updating shelf…</p>
+          } @else if (!status()) {
+            <p class="muted small">This book isn't on your shelves yet.</p>
+          }
+        </section>
+
+        <section class="review-section" aria-labelledby="review-heading">
+          <h2 id="review-heading">Your rating &amp; review</h2>
+          @if (isFinished()) {
+            <form [formGroup]="reviewForm" (ngSubmit)="saveReview()" novalidate>
+              <div class="field">
+                <label for="detail-rating">Your rating</label>
+                <select id="detail-rating" class="select" formControlName="rating">
+                  <option value="">No rating</option>
+                  @for (star of ratingOptions; track star) {
+                    <option [value]="star">{{ star }} {{ star === 1 ? 'star' : 'stars' }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="detail-review">Your review</label>
+                <textarea
+                  id="detail-review"
+                  class="textarea"
+                  formControlName="rateText"
+                  placeholder="What did you think of it?"
+                ></textarea>
+              </div>
+              <button class="btn btn-primary" type="submit" [disabled]="actionLoading() !== null">
+                @if (actionLoading() === 'review') {
+                  <span class="loading-dots">Saving</span>
+                } @else {
+                  Save rating &amp; review
+                }
+              </button>
+            </form>
+          } @else {
+            <p class="muted">
+              Mark this book as finished to add a rating and a review.
+            </p>
+          }
+        </section>
+      </div>
+    </article>
+  }
+}

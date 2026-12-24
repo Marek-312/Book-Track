@@ -1,0 +1,32 @@
+:host { display: block; }
+
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+.auth-card {
+  width: min(100%, 29rem);
+  padding: 2rem;
+  border-top: 5px solid var(--accent);
+  box-shadow: var(--shadow-md);
+}
+
+.auth-card h1 { font-size: clamp(1.8rem, 5vw, 2.3rem); }
+.auth-intro { margin-bottom: 1.3rem; }
+
+.auth-switch {
+  margin: 1.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--ink-soft);
+  font-size: 0.93rem;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .auth-card { padding: 1.4rem 1.1rem; }
+}

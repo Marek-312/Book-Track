@@ -1,0 +1,105 @@
+:host { display: block; }
+
+.shelf-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.shelf-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.shelf-tab:hover {
+  background: var(--accent-wash);
+  color: var(--accent-dark);
+}
+
+.shelf-tab.active {
+  color: var(--accent-dark);
+  border-bottom-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.shelf-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.55rem;
+  height: 1.45rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+
+.shelf-tab.active .shelf-count {
+  background: var(--accent);
+  color: #fffdf8;
+}
+
+.shelf-description { margin-bottom: 1.2rem; }
+
+.shelf-grid {
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  align-items: start;
+}
+
+.shelf-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.my-note {
+  padding: 0.55rem 0.7rem;
+  background: var(--paper-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+
+.my-note p { margin: 0; overflow-wrap: anywhere; }
+
+.my-rating {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.my-review {
+  margin-top: 0.25rem !important;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+@media (max-width: 480px) {
+  .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf-tabs { gap: 0.25rem; }
+  .shelf-tab {
+    gap: 0.35rem;
+    padding: 0.5rem 0.55rem;
+    font-size: 0.86rem;
+  }
+  .shelf-count {
+    min-width: 1.3rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    font-size: 0.72rem;
+  }
+}

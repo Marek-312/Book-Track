@@ -1,0 +1,71 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Your reading life</p>
+    <h1>My shelves</h1>
+    <p>Everything you've saved, started and finished, gathered in one quiet place.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/browse">Find more books</a>
+</div>
+
+@if (loading()) {
+  <div class="state state-loading" role="status">
+    <p class="loading-dots">Arranging your shelves</p>
+  </div>
+} @else if (error()) {
+  <div class="state state-error" role="alert">
+    <p>{{ error() }}</p>
+    <button class="btn btn-secondary btn-small" type="button" (click)="loadShelves()">Try again</button>
+  </div>
+} @else if (books().length === 0) {
+  <div class="state state-empty">
+    <p>Your shelves are empty for now. Browse the library and put a book on the first shelf.</p>
+    <a class="btn btn-primary btn-small" routerLink="/browse">Browse books</a>
+  </div>
+} @else {
+  <div class="shelf-tabs" role="tablist" aria-label="Reading shelves" (keydown)="onTabKeydown($event)">
+    @for (shelf of shelves; track shelf.status) {
+      <button
+        type="button"
+        role="tab"
+        class="shelf-tab"
+        [class.active]="activeShelf() === shelf.status"
+        [attr.aria-selected]="activeShelf() === shelf.status"
+        [attr.aria-controls]="'shelf-panel'"
+        [attr.tabindex]="activeShelf() === shelf.status ? 0 : -1"
+        (click)="selectShelf(shelf.status)"
+      >
+        <span>{{ shelf.label }}</span>
+        <span class="shelf-count">{{ counts()[shelf.status] }}</span>
+      </button>
+    }
+  </div>
+
+  <section id="shelf-panel" class="shelf-panel" role="tabpanel" [attr.aria-label]="activeDefinition().label">
+    <p class="shelf-description muted">{{ activeDefinition().description }}</p>
+
+    @if (activeBooks().length === 0) {
+      <div class="state state-empty">
+        <p>{{ activeDefinition().empty }}</p>
+        <a class="btn btn-secondary btn-small" routerLink="/browse">Browse books</a>
+      </div>
+    } @else {
+      <div class="book-grid shelf-grid">
+        @for (book of activeBooks(); track book.id) {
+          <div class="shelf-entry">
+            <app-book-card [book]="book" />
+            @if (book.myRating != null || book.myReview) {
+              <div class="my-note">
+                @if (book.myRating != null) {
+                  <p class="my-rating"><span aria-hidden="true">★</span> Your rating: {{ book.myRating }} / 5</p>
+                }
+                @if (book.myReview) {
+                  <p class="my-review">“{{ book.myReview }}”</p>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+}

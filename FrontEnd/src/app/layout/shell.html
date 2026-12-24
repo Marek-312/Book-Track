@@ -1,0 +1,30 @@
+<section class="shell">
+  <a class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a routerLink="/home" class="brand" aria-label="BookTrack home">
+        <span class="brand-mark" aria-hidden="true">B</span>
+        <span class="brand-name">BookTrack</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        @for (link of links; track link.path) {
+          <a
+            [routerLink]="link.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: link.exact }"
+          >
+            {{ link.label }}
+          </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="page" tabindex="-1">
+    <router-outlet />
+  </main>
+
+  <footer class="site-footer">
+    <p>BookTrack — a quiet corner for your reading life.</p>
+  </footer>
+</section>

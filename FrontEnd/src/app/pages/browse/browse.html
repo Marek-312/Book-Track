@@ -1,0 +1,154 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">The library</p>
+    <h1>Browse books</h1>
+    <p>Search by title or author, or add a book that isn't on the shelves yet.</p>
+  </div>
+  <button
+    class="btn btn-primary"
+    type="button"
+    (click)="toggleAddForm()"
+    [attr.aria-expanded]="showAddForm()"
+    aria-controls="add-book-panel"
+  >
+    {{ showAddForm() ? 'Close add form' : 'Add a new book' }}
+  </button>
+</div>
+
+@if (showAddForm()) {
+  <section id="add-book-panel" class="card add-panel" aria-labelledby="add-book-heading">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">New arrival</p>
+        <h2 id="add-book-heading">Add a new book</h2>
+      </div>
+    </div>
+
+    @if (saveError()) {
+      <div class="alert alert-error" role="alert">{{ saveError() }}</div>
+    }
+    @if (saveSuccess()) {
+      <div class="alert alert-success" role="status">{{ saveSuccess() }}</div>
+    }
+
+    <form [formGroup]="addForm" (ngSubmit)="onSubmitBook()" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="book-title">Title</label>
+          <input id="book-title" class="input" type="text" formControlName="title"
+            [attr.aria-invalid]="addForm.controls.title.invalid && addForm.controls.title.touched" />
+          @if (addForm.controls.title.invalid && addForm.controls.title.touched) {
+            <p class="field-error">Title is required.</p>
+          }
+        </div>
+        <div class="field">
+          <label for="book-author">Author</label>
+          <input id="book-author" class="input" type="text" formControlName="author"
+            [attr.aria-invalid]="addForm.controls.author.invalid && addForm.controls.author.touched" />
+          @if (addForm.controls.author.invalid && addForm.controls.author.touched) {
+            <p class="field-error">Author is required.</p>
+          }
+        </div>
+        <div class="field">
+          <label for="book-isbn">ISBN</label>
+          <input id="book-isbn" class="input" type="text" formControlName="isbn"
+            [attr.aria-invalid]="addForm.controls.isbn.invalid && addForm.controls.isbn.touched" />
+          @if (addForm.controls.isbn.invalid && addForm.controls.isbn.touched) {
+            <p class="field-error">ISBN is required.</p>
+          }
+        </div>
+        <div class="field">
+          <label for="book-edition">Edition</label>
+          <input id="book-edition" class="input" type="text" formControlName="edition" placeholder="e.g. Paperback"
+            [attr.aria-invalid]="addForm.controls.edition.invalid && addForm.controls.edition.touched" />
+          @if (addForm.controls.edition.invalid && addForm.controls.edition.touched) {
+            <p class="field-error">Edition is required.</p>
+          }
+        </div>
+        <div class="field">
+          <label for="book-edition-num">Edition number</label>
+          <input id="book-edition-num" class="input" type="number" min="1" formControlName="editionNum"
+            [attr.aria-invalid]="addForm.controls.editionNum.invalid && addForm.controls.editionNum.touched" />
+          @if (addForm.controls.editionNum.invalid && addForm.controls.editionNum.touched) {
+            <p class="field-error">Enter an edition number of 1 or more.</p>
+          }
+        </div>
+        <div class="field">
+          <label for="book-year">Published year</label>
+          <input id="book-year" class="input" type="number" min="1" max="3000" formControlName="publishedYear"
+            [attr.aria-invalid]="addForm.controls.publishedYear.invalid && addForm.controls.publishedYear.touched" />
+          @if (addForm.controls.publishedYear.invalid && addForm.controls.publishedYear.touched) {
+            <p class="field-error">Enter a valid published year.</p>
+          }
+        </div>
+        <div class="field field-full">
+          <label for="book-cover">Cover image URL <span class="muted small">(optional)</span></label>
+          <input id="book-cover" class="input" type="url" formControlName="coverUrl"
+            placeholder="https://..." />
+          <p class="hint">Leave empty and BookTrack will show a title placeholder instead.</p>
+        </div>
+      </div>
+      <div class="add-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="saving()">
+          @if (saving()) {
+            <span class="loading-dots">Adding book</span>
+          } @else {
+            Add book
+          }
+        </button>
+        <button class="btn btn-ghost" type="button" (click)="toggleAddForm()" [disabled]="saving()">Cancel</button>
+      </div>
+    </form>
+  </section>
+}
+
+<section class="browse-section" aria-labelledby="catalogue-heading">
+  <div class="search-row">
+    <label class="visually-hidden" for="book-search">Search books by title or author</label>
+    <input
+      id="book-search"
+      class="input search-input"
+      type="search"
+      [formControl]="searchControl"
+      placeholder="Search by title or author…"
+      autocomplete="off"
+    />
+  </div>
+  <div class="section-heading browse-heading">
+    <h2 id="catalogue-heading">
+      @if (query()) {
+        Results for “{{ query() }}”
+      } @else {
+        All books
+      }
+    </h2>
+    @if (!loading() && !error()) {
+      <span class="muted small">{{ books().length }} {{ books().length === 1 ? 'book' : 'books' }}</span>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="state state-loading" role="status">
+      <p class="loading-dots">Searching the shelves</p>
+    </div>
+  } @else if (error()) {
+    <div class="state state-error" role="alert">
+      <p>{{ error() }}</p>
+      <button class="btn btn-secondary btn-small" type="button" (click)="loadBooks(searchControl.value)">Try again</button>
+    </div>
+  } @else if (books().length === 0) {
+    <div class="state state-empty">
+      @if (query()) {
+        <p>No books match “{{ query() }}”. Try another title or author, or add it as a new book.</p>
+      } @else {
+        <p>The library is empty. Add the first book to get started.</p>
+      }
+    </div>
+  } @else {
+    <div class="book-grid">
+      @for (book of books(); track book.id) {
+        <app-book-card [book]="book" />
+      }
+    </div>
+  }
+</section>

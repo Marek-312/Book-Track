@@ -1,0 +1,101 @@
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Your account</p>
+    <h1>Profile</h1>
+    <p>The details tied to your BookTrack reading life.</p>
+  </div>
+</div>
+
+@if (loading() && !user()) {
+  <div class="state state-loading" role="status">
+    <p class="loading-dots">Opening your profile</p>
+  </div>
+} @else if (error() && !user()) {
+  <div class="state state-error" role="alert">
+    <p>{{ error() }}</p>
+    <button class="btn btn-secondary btn-small" type="button" (click)="loadProfile()">Try again</button>
+  </div>
+} @else if (user(); as u) {
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() }}
+      <button class="btn btn-ghost btn-small" type="button" (click)="loadProfile()">Try again</button>
+    </div>
+  }
+
+  <section class="card profile-card" aria-labelledby="profile-heading">
+    <div class="profile-top">
+      <div class="profile-avatar" aria-hidden="true">
+        @if (avatarUrl() && !avatarFailed()) {
+          <img [src]="avatarUrl()" [alt]="''" (error)="avatarFailed.set(true)" />
+        } @else {
+          <span>{{ initial() }}</span>
+        }
+      </div>
+      <div class="profile-identity">
+        <h2 id="profile-heading">{{ u.username }}</h2>
+        <p class="profile-email">{{ u.email }}</p>
+        @if (loading()) {
+          <p class="muted small" role="status"><span class="loading-dots">Refreshing details</span></p>
+        }
+      </div>
+    </div>
+
+    <dl class="profile-facts">
+      <div>
+        <dt>Username</dt>
+        <dd>{{ u.username }}</dd>
+      </div>
+      <div>
+        <dt>Email</dt>
+        <dd>{{ u.email }}</dd>
+      </div>
+      <div>
+        <dt>Member since</dt>
+        <dd>
+          @if (joinedAt()) {
+            {{ joinedAt() | date: 'longDate' }}
+          } @else {
+            Not available
+          }
+        </dd>
+      </div>
+      <div class="fact-full">
+        <dt>Bio</dt>
+        <dd>
+          @if (u.bio) {
+            {{ u.bio }}
+          } @else {
+            <span class="muted">No bio added yet.</span>
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="profile-links">
+    <a class="card quick-link" routerLink="/shelves">
+      <span class="eyebrow">Your books</span>
+      <strong>Go to my shelves</strong>
+      <span class="muted small">Want to read, Reading and Finished.</span>
+    </a>
+    <a class="card quick-link" routerLink="/friends">
+      <span class="eyebrow">Your circle</span>
+      <strong>Go to friends</strong>
+      <span class="muted small">Requests, friends and reader search.</span>
+    </a>
+  </div>
+
+  <section class="card session-card" aria-labelledby="session-heading">
+    <div>
+      <h2 id="session-heading">Session</h2>
+      <p class="muted">Finished for now? Log out on this device.</p>
+    </div>
+    <button class="btn btn-danger" type="button" (click)="logout()">Log out</button>
+  </section>
+} @else {
+  <div class="state state-empty">
+    <p>We couldn't find your account details. Try logging in again.</p>
+    <button class="btn btn-primary btn-small" type="button" (click)="logout()">Go to log in</button>
+  </div>
+}

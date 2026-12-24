@@ -1,0 +1,70 @@
+:host { display: block; }
+
+.home-hero {
+  max-width: 46rem;
+  margin-bottom: 0.5rem;
+}
+
+.home-hero p { margin-bottom: 0; }
+
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 1.25rem;
+}
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.activity-item:last-child { border-bottom: none; }
+
+.activity-avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  margin-top: 0.1rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.activity-copy { min-width: 0; }
+
+.activity-book {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
+  margin-bottom: 0.1rem;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.activity-book:hover { text-decoration: underline; }
+
+.activity-detail {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.activity-detail strong { color: var(--ink); }
+
+.activity-time { color: var(--ink-faint); }
+
+@media (max-width: 600px) {
+  .activity-list { padding: 0.25rem 0.9rem; }
+}

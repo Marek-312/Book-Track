@@ -1,0 +1,25 @@
+<a class="book-card" [routerLink]="['/books', book().id]">
+  <div class="book-cover">
+    <div class="cover-placeholder" aria-hidden="true">
+      <span>{{ book().title }}</span>
+    </div>
+    @if (coverUrl() && !imageFailed()) {
+      <img
+        [src]="coverUrl()"
+        [alt]="'Cover of ' + book().title"
+        loading="lazy"
+        (error)="imageFailed.set(true)"
+      />
+    }
+  </div>
+  <div class="book-card-meta">
+    <h3>{{ book().title }}</h3>
+    <p class="book-card-author">{{ book().author }}</p>
+    <p class="book-card-rating">
+      <span aria-hidden="true">★</span> {{ ratingLabel() }}
+      @if ((book().amountOfRatings ?? 0) > 0) {
+        <span class="book-card-count">({{ book().amountOfRatings }})</span>
+      }
+    </p>
+  </div>
+</a>

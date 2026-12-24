@@ -1,0 +1,80 @@
+<div class="home-hero">
+  <p class="eyebrow">Your reading room</p>
+  <h1>Stories worth opening next</h1>
+  <p class="muted">
+    See what readers are rating highest, and what your friends have been adding to their shelves.
+  </p>
+</div>
+
+<section class="section" aria-labelledby="top-rated-heading">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Reader favourites</p>
+      <h2 id="top-rated-heading">Top rated books</h2>
+    </div>
+    <a class="btn btn-secondary btn-small" routerLink="/browse">Browse all books</a>
+  </div>
+
+  @if (topLoading()) {
+    <div class="state state-loading" role="status">
+      <p class="loading-dots">Gathering the top rated books</p>
+    </div>
+  } @else if (topError()) {
+    <div class="state state-error" role="alert">
+      <p>{{ topError() }}</p>
+      <button class="btn btn-secondary btn-small" type="button" (click)="loadTopBooks()">Try again</button>
+    </div>
+  } @else if (topBooks().length === 0) {
+    <div class="state state-empty">
+      <p>No rated books yet. Add a book to the shelves and be the first to rate it.</p>
+    </div>
+  } @else {
+    <div class="book-grid">
+      @for (book of topBooks(); track book.id) {
+        <app-book-card [book]="book" />
+      }
+    </div>
+  }
+</section>
+
+<section class="section" aria-labelledby="activity-heading">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">From your friends</p>
+      <h2 id="activity-heading">Recent shelf activity</h2>
+    </div>
+    <a class="btn btn-secondary btn-small" routerLink="/friends">See friends</a>
+  </div>
+
+  @if (activityLoading()) {
+    <div class="state state-loading" role="status">
+      <p class="loading-dots">Listening for friends' updates</p>
+    </div>
+  } @else if (activityError()) {
+    <div class="state state-error" role="alert">
+      <p>{{ activityError() }}</p>
+      <button class="btn btn-secondary btn-small" type="button" (click)="loadActivity()">Try again</button>
+    </div>
+  } @else if (activity().length === 0) {
+    <div class="state state-empty">
+      <p>No shelf activity from friends yet. Add a few friends and check back soon.</p>
+    </div>
+  } @else {
+    <ul class="activity-list card">
+      @for (item of activity(); track item.friendId + '|' + item.bookId + '|' + item.activityType + '|' + item.createdAt) {
+        <li class="activity-item">
+          <span class="activity-avatar" aria-hidden="true">{{ item.username.slice(0, 1).toUpperCase() }}</span>
+          <div class="activity-copy">
+            <a class="activity-book" [routerLink]="['/books', item.bookId]">{{ item.bookTitle }}</a>
+            <p class="activity-detail">
+              <strong>{{ item.username }}</strong> {{ activityLabel(item.activityType) }}
+              @if (item.createdAt) {
+                <span class="activity-time">· {{ item.createdAt | date: 'mediumDate' }}</span>
+              }
+            </p>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

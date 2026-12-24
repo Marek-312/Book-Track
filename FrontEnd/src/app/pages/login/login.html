@@ -1,0 +1,65 @@
+<main class="auth-page" aria-labelledby="login-title">
+  <div class="auth-card card">
+    <p class="eyebrow">Welcome back</p>
+    <h1 id="login-title">Log in to BookTrack</h1>
+    <p class="muted auth-intro">
+      Your shelves, ratings and friends' reading activity are waiting.
+    </p>
+
+    @if (registered()) {
+      <div class="alert alert-success" role="status">
+        Your account is ready. Log in to start tracking your reading.
+      </div>
+    }
+    @if (state.sessionMessage()) {
+      <div class="alert alert-info" role="alert">{{ state.sessionMessage() }}</div>
+    }
+    @if (error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="field">
+        <label for="login-identifier">Username or email</label>
+        <input
+          id="login-identifier"
+          class="input"
+          type="text"
+          formControlName="usernameOrEmail"
+          autocomplete="username"
+          [attr.aria-invalid]="form.controls.usernameOrEmail.invalid && form.controls.usernameOrEmail.touched"
+        />
+        @if (form.controls.usernameOrEmail.invalid && form.controls.usernameOrEmail.touched) {
+          <p class="field-error">Enter your username or email.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input
+          id="login-password"
+          class="input"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+        />
+        @if (form.controls.password.invalid && form.controls.password.touched) {
+          <p class="field-error">Enter your password.</p>
+        }
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading()">
+        @if (loading()) {
+          <span class="loading-dots">Logging in</span>
+        } @else {
+          Log in
+        }
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      New to BookTrack? <a routerLink="/register">Create an account</a>
+    </p>
+  </div>
+</main>
