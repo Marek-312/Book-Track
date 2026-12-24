@@ -51,7 +51,10 @@ public class AuthService
             joinedAt=DateTime.UtcNow.ToString(),
         };
 
-        await repository.CreateUserAsync(user);
+        var created=await repository.CreateUserAsync(user);
+        if(!created){
+            return Result<User>.Failiure(new Error("409","There is already a user with such email or username",ErrorType.Conflict));
+        }
         return Result<User>.Succes(user);
         }
         catch(Exception e){

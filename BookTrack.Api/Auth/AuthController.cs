@@ -70,7 +70,16 @@ public class AuthController:ControllerBase{
                 _ => StatusCode(500, user.Error.Message)
             };
         }
-        return Ok(user);
+        var currentUser = user.Value!;
+        return Ok(Result<object>.Succes(new
+        {
+            id = currentUser.id,
+            username = currentUser.username,
+            email = currentUser.email,
+            bio = currentUser.bio,
+            avatarUrl = currentUser.avatarUrl,
+            joinedAt = currentUser.joinedAt
+        }));
 
     }
 

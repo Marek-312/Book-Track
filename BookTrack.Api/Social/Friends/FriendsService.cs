@@ -22,12 +22,37 @@ public class FriendsService{
         if(string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(friendUserId)){
             return false;
         }
+        if(userId==friendUserId){
+            return false;
+        }
         if(!(await CheckIds(userId,friendUserId))){
             return false;
         }
 
         return await _repository.SendAFriendRequestAsync(userId,friendUserId);
 
+    }
+
+    public async Task<Result<IReadOnlyList<FriendDTO>>> GetFriendsAsync(string userId){
+        if(string.IsNullOrWhiteSpace(userId)){
+            return Result<IReadOnlyList<FriendDTO>>.Failiure(new Error("USER_ID_REQUIRED","User id is required.",ErrorType.Validation));
+        }
+        if(await _userRepo.GetUserHash(userId)==null){
+            return Result<IReadOnlyList<FriendDTO>>.Failiure(new Error("USER_NOT_FOUND","User was not found.",ErrorType.NotFound));
+        }
+        var friends=await _repository.GetFriendsAsync(userId);
+        return Result<IReadOnlyList<FriendDTO>>.Succes(friends);
+    }
+
+    public async Task<Result<IReadOnlyList<FriendDTO>>> GetIncomingRequestsAsync(string userId){
+        if(string.IsNullOrWhiteSpace(userId)){
+            return Result<IReadOnlyList<FriendDTO>>.Failiure(new Error("USER_ID_REQUIRED","User id is required.",ErrorType.Validation));
+        }
+        if(await _userRepo.GetUserHash(userId)==null){
+            return Result<IReadOnlyList<FriendDTO>>.Failiure(new Error("USER_NOT_FOUND","User was not found.",ErrorType.NotFound));
+        }
+        var requests=await _repository.GetIncomingRequestsAsync(userId);
+        return Result<IReadOnlyList<FriendDTO>>.Succes(requests);
     }
 
     public async Task<bool>RefuseFriendRequestAsync(string userId,string friendUserId){

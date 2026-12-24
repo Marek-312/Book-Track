@@ -25,3 +25,10 @@ public class User
     [Indexed(Aggregatable = true)]
     public string? joinedAt { get; set; }
 }
+
+public class UserSearchDTO
+{
+    public string Id { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+    public string Relationship { get; set; } = "none";
+}

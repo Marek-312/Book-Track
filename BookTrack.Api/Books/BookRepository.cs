@@ -1,15 +1,15 @@
 namespace Books;
 
+using System.Globalization;
 using StackExchange.Redis;
 using Neo4j.Driver;
-using Microsoft.AspNetCore.Mvc;
 using Neo4j.Driver.Mapping;
 
 public class BookRepository
 {
     private readonly IDatabase redisDriver;
     private readonly IDriver neoDriver;
-    BookRepository(IConnectionMultiplexer redis, IDriver driver)
+    public BookRepository(IConnectionMultiplexer redis, IDriver driver)
     {
         redisDriver = redis.GetDatabase();
         neoDriver = driver;
@@ -25,7 +25,7 @@ public class BookRepository
                 new HashEntry("author", book.author),
                 new HashEntry("isbn",book.isbn),
                 new HashEntry("publishedYear",book.publishedYear.ToString()),
-                new HashEntry("coverUrl",book.coverUrl),
+                new HashEntry("coverUrl",book.coverUrl ?? ""),
                 new HashEntry("edition",book.edition),
                 new HashEntry("editionNum",book.editionNum.ToString()),
                 new HashEntry("rating",book.rating.ToString()),
@@ -71,9 +71,10 @@ public class BookRepository
         }
         catch (TransientException ex)
         {
-            await redisDriver.KeyDeleteAsync(new RedisKey[] { book.id });
-            await redisDriver.SortedSetRemoveAsync($"title:{book.title}",book.id);
-            await redisDriver.SortedSetRemoveAsync($"author:{book.author}",book.id);
+            await redisDriver.KeyDeleteAsync($"book:{book.id}");
+            await redisDriver.SetRemoveAsync($"title:{book.title}",book.id);
+            await redisDriver.SetRemoveAsync($"author:{book.author}",book.id);
+            await redisDriver.SetRemoveAsync($"edition:{book.edition}",book.id);
             await redisDriver.SortedSetRemoveAsync("books:top_rated", book.id);
 
             return false;
@@ -110,8 +111,17 @@ public class BookRepository
         return stringResult;
     }
 
-
-
+    public async Task<IReadOnlyList<Book>> GetAllBooksAsync()
+    {
+        var ids = await redisDriver.SortedSetRangeByRankAsync(
+            "books:top_rated",
+            0,
+            -1,
+            Order.Descending
+        );
+        var books = await Task.WhenAll(ids.Select(id => FindBookById(id.ToString())));
+        return books.Where(book => book != null).Select(book => book!).ToList();
+    }
 
     public async Task<Book?> FindBookById(string bookId)
     {
@@ -129,54 +139,105 @@ public class BookRepository
             "ratingSum"
         ];
         var result = await redisDriver.HashGetAsync($"book:{bookId}", bookFields);
-        if (result == null)
+        if (result == null || result.All(value => value.IsNull))
         {
             return null;
         }
-        long.TryParse(result[8].ToString(), out long amountOfRatings);
-        int.TryParse(result[6].ToString(), out int numEdition);
+
+        string? Field(int index) => result[index].IsNull ? null : result[index].ToString();
+        var invariant = CultureInfo.InvariantCulture;
+
+        int? publishedYear = int.TryParse(Field(3), NumberStyles.Integer, invariant, out var parsedYear)
+            ? parsedYear
+            : null;
+        int.TryParse(Field(6), NumberStyles.Integer, invariant, out var numEdition);
+        long.TryParse(Field(8), NumberStyles.Integer, invariant, out var amountOfRatings);
+        var hasRating = double.TryParse(Field(7), NumberStyles.Float, invariant, out var parsedRating);
+        double.TryParse(Field(9), NumberStyles.Float, invariant, out var ratingSum);
+
         var foundBook = new Book
         {
             id = bookId,
-            title = result[0].ToString(),
-            author = result[1].ToString(),
-            isbn = result[2].ToString(),
-            publishedYear = Convert.ToInt32(result[3].ToString()),
-            coverUrl = result[4].ToString(),
-            edition = result[5].ToString(),
+            title = Field(0) ?? string.Empty,
+            author = Field(1) ?? string.Empty,
+            isbn = Field(2) ?? string.Empty,
+            publishedYear = publishedYear,
+            coverUrl = string.IsNullOrWhiteSpace(Field(4)) ? null : Field(4),
+            edition = Field(5) ?? string.Empty,
             editionNum = numEdition,
-            rating = Convert.ToDouble(result[7].ToString()),
+            rating = hasRating ? parsedRating : (amountOfRatings == 0 ? -1 : 0),
             amountOfRatings = amountOfRatings,
-            ratingSum = Convert.ToDouble(result[9].ToString()),
+            ratingSum = ratingSum,
         };
 
         return foundBook;
     }
-    //dodaj ratings za ovo kasnije
-    public async Task<bool> AddRating(string bookId, double newRating) //finished service
-    {
-        //long one=1;
-        long incrNumber = await redisDriver.HashIncrementAsync($"book:{bookId}", "amountOfRatings", 1, CommandFlags.None);
-        double ratSum = await redisDriver.HashIncrementAsync($"book:{bookId}", "ratingSum", newRating, CommandFlags.None);
-        double newWholeRating = ratSum/incrNumber ;
-        await redisDriver.SortedSetAddAsync("books:top_rated", bookId, newWholeRating);
-        return await redisDriver.HashSetAsync($"book:{bookId}", "rating", newWholeRating);
 
+    private async Task<double?> GetUserRatingAsync(string userId, string bookId)
+    {
+        string cypherQuery = """
+        MATCH (u:User {id: $userId})-[:POSTED]->(r:Rating)-[:FOR_BOOK]->(b:Book {id: $bookId})
+        RETURN r.rateValue AS rating
+        LIMIT 1
+        """;
+        var result = await neoDriver.ExecutableQuery(cypherQuery)
+            .WithParameters(new { userId, bookId })
+            .ExecuteAsync();
+        if (result.Result.Count == 0)
+        {
+            return null;
+        }
+        return result.Result[0]["rating"].As<double?>();
     }
+
+    private async Task ApplyRatingDeltaAsync(string bookId, double? oldRating, double newRating)
+    {
+        var amountIncrement = oldRating.HasValue ? 0L : 1L;
+        var ratingSumIncrement = newRating - (oldRating ?? 0);
+        var amount = await redisDriver.HashIncrementAsync($"book:{bookId}", "amountOfRatings", amountIncrement);
+        var sum = await redisDriver.HashIncrementAsync($"book:{bookId}", "ratingSum", ratingSumIncrement);
+        var average = amount > 0 ? sum / amount : -1;
+        await redisDriver.HashSetAsync($"book:{bookId}", "rating", average);
+        await redisDriver.SortedSetAddAsync("books:top_rated", bookId, Math.Max(average, 0));
+    }
+
+    //adds a rating by a user, replacing that user's previous rating if there was one
+    public async Task<bool> UpsertRatingAsync(string userId, string bookId, double newRating)
+    {
+        var oldRating = await GetUserRatingAsync(userId, bookId);
+        var ratingId = $"{userId}_{bookId}";
+        string cypherQuery = """
+        MATCH (a:User {id: $userId})
+        MATCH (b:Book {id: $bookId})
+        MERGE (r:Rating {id: $ratingId})
+        ON CREATE SET r.createdAt = datetime()
+        ON MATCH SET r.updatedAt = datetime()
+        SET r.rateValue = $newRating
+        MERGE (a)-[:POSTED]->(r)
+        MERGE (r)-[:FOR_BOOK]->(b)
+        RETURN count(r) AS updated
+        """;
+        await neoDriver.ExecutableQuery(cypherQuery)
+            .WithParameters(new { userId, bookId, ratingId, newRating })
+            .ExecuteAsync();
+        await ApplyRatingDeltaAsync(bookId, oldRating, newRating);
+        return true;
+    }
+
     public async Task<Dictionary<string, string>> FindTopNRatings(long N)
     {
         var result = await redisDriver.SortedSetRangeByRankWithScoresAsync(
             "books:top_rated",
              0,
-             N,
-             0,
+             N - 1,
+             Order.Descending,
              CommandFlags.None
         );
 
         Dictionary<string, string> returnValue = new Dictionary<string, string>();
         foreach (var a in result)
         {
-            returnValue.Add(a.Element, a.Score.ToString());
+            returnValue.Add(a.Element, a.Score.ToString(CultureInfo.InvariantCulture));
         }
         return returnValue;
     }
@@ -235,7 +296,9 @@ public class BookRepository
         if (newRating.HasValue && (newRating < 1 || newRating > 5))
             throw new ArgumentOutOfRangeException(nameof(newRating));
 
-            string cypherQuery = """
+        var oldRating = newRating.HasValue ? await GetUserRatingAsync(userId, bookId) : null;
+        var ratingId = $"{userId}_{bookId}";
+        string cypherQuery = """
             MATCH (a:User {id: $userId})
             MATCH (b:Book {id: $bookId})
 
@@ -253,7 +316,7 @@ public class BookRepository
                      ($rating IS NOT NULL AND trim($rating) <> '')
                 THEN [1] ELSE [] END |
 
-                MERGE (r:Rating {id: $userId + '_' + $bookId})
+                MERGE (r:Rating {id: $ratingId})
                 ON CREATE SET r.createdAt = datetime()
                 ON MATCH SET r.updatedAt = datetime()
 
@@ -280,6 +343,7 @@ public class BookRepository
         {
             userId,
             bookId,
+            ratingId,
             newRating,
             rating = rateText
         };
@@ -288,7 +352,12 @@ public class BookRepository
             .WithParameters(parameters)
             .ExecuteAsync();
 
-        return result.Result.Count > 0;
+        var success = result.Result.Count > 0 && result.Result[0]["success"].As<bool>();
+        if (success && newRating.HasValue)
+        {
+            await ApplyRatingDeltaAsync(bookId, oldRating, newRating.Value);
+        }
+        return success;
     }
     public async Task<bool>HasUserReadThisBook(string userId, string bookId){
         string cypherQuery="""
@@ -302,6 +371,33 @@ public class BookRepository
         var result =await neoDriver.ExecutableQuery(cypherQuery).WithParameters(new {userId,bookId}).ExecuteAsync();
         var hasRead=result.Result.Single().Get<bool>("hasRead");
         return hasRead;
+    }
+
+    public async Task<IReadOnlyList<UserBookState>> GetUserBookStatesAsync(string userId)
+    {
+        string cypherQuery = """
+        MATCH (u:User {id: $userId})-[rel:WANTS_TO_READ|STARTED_READING|HAS_READ]->(b:Book)
+        OPTIONAL MATCH (u)-[:POSTED]->(r:Rating)-[:FOR_BOOK]->(b)
+        RETURN
+            b.id AS bookId,
+            type(rel) AS status,
+            r.rateValue AS myRating,
+            r.rateText AS myReview
+        ORDER BY rel.createdAt DESC
+        """;
+
+        var result = await neoDriver.ExecutableQuery(cypherQuery)
+            .WithParameters(new { userId })
+            .WithMap(record => new UserBookState
+            {
+                BookId = record["bookId"].As<string>(),
+                Status = record["status"].As<string>(),
+                MyRating = record["myRating"].As<double?>(),
+                MyReview = record["myReview"].As<string?>()
+            })
+            .ExecuteAsync();
+
+        return result.Result;
     }
     //to do
     // diary sistem

@@ -18,7 +18,7 @@ public class RecomendationsRepository{
     //fetching
     public async Task<IReadOnlyList<RecomendationsDTO>> booksThatMyFriendsAreLookingtopN(string userId,int N){
         string cypherQuery="""
-        MATCH (me:User {id: $userId})-[:FOLLOWS]-(friend:User)
+        MATCH (me:User {id: $userId})-[:FOLLOWS]->(friend:User)
         MATCH (friend)-[activity:WANTS_TO_READ|STARTED_READING|HAS_READ]->(book:Book)
 
         RETURN

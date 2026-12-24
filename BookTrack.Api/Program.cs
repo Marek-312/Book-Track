@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using DotNetEnv;
+using Books;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -10,10 +12,13 @@ using User;
 using Friends;
 using Recomendations;
 
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+
 Env.TraversePath().Load();
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.IncludeFields = true);
 builder.Services.AddEndpointsApiExplorer();
 //builder.Services.AddSwaggerGen();
 
@@ -38,8 +43,12 @@ builder.Services.AddSingleton<UserRepository>();
 builder.Services.AddScoped<PasswordService>(); // <-- Make sure this is registered too
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<BookRepository>();
+builder.Services.AddScoped<BookService>();
 builder.Services.AddScoped<FriendsRepository>();
+builder.Services.AddScoped<FriendsService>();
 builder.Services.AddScoped<RecomendationsRepository>();
+builder.Services.AddScoped<RecomendationsService>();
 // 4. JWT validation
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is missing from configuration");

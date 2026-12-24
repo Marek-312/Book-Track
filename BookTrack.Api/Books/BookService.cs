@@ -99,12 +99,83 @@ public class BookService
         {
             return Result<bool>.Failiure(new Error("BOOK_NOT_READ","You can only rate a book you have read.",ErrorType.Conflict));
         }
-        var success = await repository.AddRating(bookId, newRating);
+        var success = await repository.UpsertRatingAsync(userId, bookId, newRating);
         if (!success)
         {
             return Result<bool>.Failiure(new Error("RATING_SAVE_FAILED","Could not save the rating.",ErrorType.Conflict));
         }
         return Result<bool>.Succes(true);
+    }
+
+    public async Task<Result<IReadOnlyList<Book>>> GetBooksAsync(string? query)
+    {
+        var books = await repository.GetAllBooksAsync();
+        var search = query?.Trim();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            books = books
+                .Where(book =>
+                    book.title.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    book.author.Contains(search, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+        return Result<IReadOnlyList<Book>>.Succes(books);
+    }
+
+    public async Task<Result<Book>> GetBookByIdAsync(string bookId)
+    {
+        if (string.IsNullOrWhiteSpace(bookId))
+        {
+            return Result<Book>.Failiure(new Error("BOOK_ID_REQUIRED", "Book id is required.", ErrorType.Validation));
+        }
+        var book = await repository.FindBookById(bookId);
+        if (book == null)
+        {
+            return Result<Book>.Failiure(new Error("BOOK_NOT_FOUND", "Book was not found.", ErrorType.NotFound));
+        }
+        return Result<Book>.Succes(book);
+    }
+
+    public async Task<Result<IReadOnlyList<MyBookDTO>>> GetMyBooksAsync(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Result<IReadOnlyList<MyBookDTO>>.Failiure(new Error("USER_ID_REQUIRED", "User id is required.", ErrorType.Validation));
+        }
+        var foundUser = await userservice.GetUserHash(userId);
+        if (foundUser == null)
+        {
+            return Result<IReadOnlyList<MyBookDTO>>.Failiure(new Error("USER_NOT_FOUND", "User was not found.", ErrorType.NotFound));
+        }
+
+        var states = await repository.GetUserBookStatesAsync(userId);
+        var myBooks = await Task.WhenAll(states.Select(async state =>
+        {
+            var book = await repository.FindBookById(state.BookId);
+            if (book == null)
+            {
+                return null;
+            }
+            return new MyBookDTO
+            {
+                Id = book.id,
+                Title = book.title,
+                Author = book.author,
+                Isbn = book.isbn,
+                Edition = book.edition,
+                EditionNum = book.editionNum,
+                PublishedYear = book.publishedYear,
+                CoverUrl = book.coverUrl,
+                Rating = book.rating,
+                AmountOfRatings = book.amountOfRatings,
+                RatingSum = book.ratingSum,
+                Status = state.Status,
+                MyRating = state.MyRating,
+                MyReview = state.MyReview
+            };
+        }));
+
+        return Result<IReadOnlyList<MyBookDTO>>.Succes(myBooks.Where(book => book != null).Select(book => book!).ToList());
     }
 
     public async Task<Result<bool>> StartReadingABook(string userId, string bookId)

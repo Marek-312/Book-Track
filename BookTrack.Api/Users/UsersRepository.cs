@@ -42,7 +42,11 @@ public class UserRepository
             redisTx.StringSetAsync(user.email.Trim().ToLowerInvariant(),user.id);
             redisTx.HashSetAsync($"user:{user.id}",hash);
             //neo4j side where we only store user key and its username
-            await redisTx.ExecuteAsync();
+            var committed = await redisTx.ExecuteAsync();
+            if (!committed)
+            {
+                return false;
+            }
 
             //neo side
             string cypherQuery="""
@@ -60,12 +64,20 @@ public class UserRepository
         }
 
         catch(RedisException){
-            await redis.KeyDeleteAsync(new RedisKey[] { user.email, user.username, user.id });
+            await redis.KeyDeleteAsync(new RedisKey[] {
+                user.email.Trim().ToLowerInvariant(),
+                user.username.Trim().ToLowerInvariant(),
+                $"user:{user.id}"
+            });
             return false;
         }
-        catch (TransientException ex)
+        catch (TransientException)
         {
-            await redis.KeyDeleteAsync(new RedisKey[] { user.email, user.username, user.id });
+            await redis.KeyDeleteAsync(new RedisKey[] {
+                user.email.Trim().ToLowerInvariant(),
+                user.username.Trim().ToLowerInvariant(),
+                $"user:{user.id}"
+            });
 
             return false;
         }
@@ -99,18 +111,16 @@ public class UserRepository
     }
     public async Task<bool>CheckEmailAndUsername(string email,string username){
         var res1=await GetKeyEmailKeyAsync(email);
-        bool result=true;
-
-        if(res1==null){
-            return  false;
+        if(res1!=null){
+            return true;
         }
 
         var res2=await GetKeyUsernameKeyAsync(username);
-        if(res2==null){
-            return false;
+        if(res2!=null){
+            return true;
         }
 
-        return result ;
+        return false;
     }
     public async Task<bool>CheckEmailAndUsername(string emailOrUsername){
 
@@ -153,5 +163,36 @@ public class UserRepository
             joinedAt=(string?)returnValues[4]??String.Empty
         };
         return user;
+    }
+
+    public async Task<IReadOnlyList<UserSearchDTO>> SearchUsersAsync(string userId, string query)
+    {
+        var normalizedQuery = (query ?? string.Empty).Trim().ToLowerInvariant();
+        string cypherQuery = """
+        MATCH (me:User {id: $userId}), (u:User)
+        WHERE u.id <> $userId
+          AND ($q = '' OR toLower(coalesce(u.username, '')) CONTAINS $q)
+        RETURN
+            u.id AS id,
+            u.username AS username,
+            CASE
+                WHEN EXISTS { MATCH (me)-[:FOLLOWS]-(u) } THEN 'friends'
+                WHEN EXISTS { MATCH (me)-[:REQUEST_TO_FOLLOW]->(u) } THEN 'request_sent'
+                WHEN EXISTS { MATCH (u)-[:REQUEST_TO_FOLLOW]->(me) } THEN 'request_received'
+                ELSE 'none'
+            END AS relationship
+        ORDER BY username
+        LIMIT 50
+        """;
+        var result = await Neo.ExecutableQuery(cypherQuery)
+            .WithParameters(new { userId, q = normalizedQuery })
+            .WithMap(record => new UserSearchDTO
+            {
+                Id = record["id"].As<string>(),
+                Username = record["username"].As<string?>() ?? string.Empty,
+                Relationship = record["relationship"].As<string>() ?? "none"
+            })
+            .ExecuteAsync();
+        return result.Result;
     }
 }

@@ -27,6 +27,35 @@ public class BookController:ControllerBase{
     }
 
     [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> GetBooks([FromQuery] string? q = null)
+    {
+        var result = await _service.GetBooksAsync(q);
+        return ToActionResult(result);
+    }
+
+    [Authorize]
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMyBooks()
+    {
+        var userId = GetUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+        var result = await _service.GetMyBooksAsync(userId);
+        return ToActionResult(result);
+    }
+
+    [Authorize]
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetBookById(string id)
+    {
+        var result = await _service.GetBookByIdAsync(id);
+        return ToActionResult(result);
+    }
+
+    [Authorize]
     [HttpPost("create-book")]
     public async Task<IActionResult> SaveBookAsync([FromBody] BookCreateDTO book)
     {
